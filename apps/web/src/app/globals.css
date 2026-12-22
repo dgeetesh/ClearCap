@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #0c2340;
+  --navy-deep: #08182c;
+  --teal: #0f8f82;
+  --teal-soft: #e6f5f3;
+  --gold: #c4a15a;
+  --sand: #f4f1ea;
+  --paper: #fffcf7;
+  --ink: #142033;
+  --muted: #5d6b7c;
+  --line: #e4ddd0;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+}
+
+@theme inline {
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-gold: var(--gold);
+  --color-sand: var(--sand);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at top left, rgba(15, 143, 130, 0.12), transparent 28%),
+    linear-gradient(180deg, #f7f4ee 0%, #eef3f4 100%);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  appearance: textfield;
+}
