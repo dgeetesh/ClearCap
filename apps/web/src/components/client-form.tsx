@@ -56,6 +56,7 @@ type ClientFormProps = {
   submitting: boolean;
   onChange: (field: keyof FormState, value: string) => void;
   onSubmit: () => void;
+  onReset: () => void;
 };
 
 export function ClientForm({
@@ -64,6 +65,7 @@ export function ClientForm({
   submitting,
   onChange,
   onSubmit,
+  onReset,
 }: ClientFormProps) {
   return (
     <form
@@ -216,13 +218,40 @@ export function ClientForm({
         </section>
       </div>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="mt-6 flex h-12 w-full items-center justify-center rounded-2xl bg-teal text-sm font-semibold text-white shadow-[0_10px_24px_rgba(15,143,130,0.28)] transition hover:bg-[#0d7d72] disabled:cursor-wait disabled:opacity-70"
-      >
-        {submitting ? "Calculating…" : "Calculate borrowing power"}
-      </button>
+      <div className="mt-6 space-y-3">
+        <button
+          type="submit"
+          disabled={submitting}
+          className="flex h-12 w-full items-center justify-center rounded-2xl bg-teal text-sm font-semibold text-white shadow-[0_10px_24px_rgba(15,143,130,0.28)] transition hover:bg-[#0d7d72] disabled:cursor-wait disabled:opacity-70"
+        >
+          {submitting ? "Calculating…" : "Calculate borrowing power"}
+        </button>
+        <button
+          type="button"
+          onClick={onReset}
+          disabled={submitting}
+          className="mx-auto flex items-center justify-center gap-1.5 text-sm font-medium text-muted transition hover:text-navy disabled:cursor-wait disabled:opacity-70"
+        >
+          <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
+            <path
+              d="M4.4 10a5.6 5.6 0 0 1 9.5-4M15.6 10a5.6 5.6 0 0 1-9.5 4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+            <path
+              d="M13.2 3.8h2.6V6.4M6.8 16.2H4.2v-2.6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          Reset to example values
+        </button>
+      </div>
     </form>
   );
 }

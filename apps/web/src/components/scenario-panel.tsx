@@ -12,6 +12,7 @@ type ScenarioPanelProps = {
   deletingId: string | null;
   onNameChange: (value: string) => void;
   onSave: () => void;
+  onSaveCopy: () => void;
   onOpen: (scenario: SavedScenario) => void;
   onNew: () => void;
   onDelete: (scenario: SavedScenario) => void;
@@ -81,6 +82,7 @@ export function ScenarioPanel({
   deletingId,
   onNameChange,
   onSave,
+  onSaveCopy,
   onOpen,
   onNew,
   onDelete,
@@ -152,6 +154,16 @@ export function ScenarioPanel({
               ? "Update & Recalculate"
               : "Save scenario"}
         </button>
+        {activeId ? (
+          <button
+            type="button"
+            onClick={onSaveCopy}
+            disabled={saving}
+            className="flex h-12 w-full items-center justify-center whitespace-nowrap rounded-2xl border border-line bg-white px-4 text-sm font-semibold text-navy transition hover:border-navy/30 disabled:cursor-wait disabled:opacity-70"
+          >
+            Save Copy
+          </button>
+        ) : null}
       </div>
 
       <div className="mt-4 max-h-72 space-y-2 overflow-y-auto pr-1">

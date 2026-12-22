@@ -99,7 +99,7 @@ export function exportComparisonPdf(
     }
 
     write(
-      `${lender.lenderName}${result.bestLenderIds.includes(lender.lenderId) ? "  ·  Best" : ""}`,
+      `${lender.lenderName}${result.bestLenderIds.includes(lender.lenderId) ? "  ·  Best Offer" : ""}`,
       13,
       [12, 35, 64],
     );

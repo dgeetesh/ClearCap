@@ -78,6 +78,56 @@ function BreakdownRow({
   );
 }
 
+function CheckCircleIcon() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-teal text-white"
+    >
+      <svg viewBox="0 0 16 16" className="h-2.5 w-2.5">
+        <path
+          d="M3.6 8.2 6.4 11l6-6.2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function AchievementIcon() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className="h-4 w-4 shrink-0"
+      aria-hidden="true"
+    >
+      <path
+        d="M6.2 3.5h7.6v2.1c0 2.4-1.6 4.4-3.8 4.9-2.2-.5-3.8-2.5-3.8-4.9V3.5Z"
+        fill="currentColor"
+      />
+      <path
+        d="M6.2 4.4H4.4A1.9 1.9 0 0 0 4.4 8h1.1M13.8 4.4h1.8A1.9 1.9 0 0 1 15.6 8h-1.1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 10.6v2.2M7.4 16.5h5.2M8.2 12.8h3.6v1.6c0 .7-.6 1.2-1.2 1.2h-1.2c-.6 0-1.2-.5-1.2-1.2v-1.6Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function CapacityBadge({ blocked }: { blocked: boolean }) {
   return (
     <p
@@ -193,7 +243,8 @@ export function ResultsPanel({
           {noCapacity ? (
             <CapacityBadge blocked />
           ) : (
-            <p className="inline-flex w-fit items-center rounded-full border border-teal/20 bg-teal-soft px-3 py-1.5 text-sm font-medium text-teal">
+            <p className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-teal/20 bg-teal-soft px-3 py-1.5 text-sm font-medium text-teal">
+              <AchievementIcon />
               {winnerLabel(result)}
             </p>
           )}
@@ -218,8 +269,8 @@ export function ResultsPanel({
                 featured ? "border-teal ring-2 ring-teal/15" : "border-line"
               }`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
                   <h3 className="text-lg font-semibold text-navy">
                     {lender.lenderName}
                   </h3>
@@ -229,8 +280,9 @@ export function ResultsPanel({
                   </p>
                 </div>
                 {featured ? (
-                  <span className="rounded-full bg-teal px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
-                    Best
+                  <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-teal/20 bg-teal-soft py-1 pl-1 pr-2.5 text-[11px] font-semibold text-teal">
+                    <CheckCircleIcon />
+                    Best Offer
                   </span>
                 ) : null}
               </div>

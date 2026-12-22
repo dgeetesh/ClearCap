@@ -171,6 +171,46 @@ export function CalculatorApp() {
     }
   }
 
+  async function handleSaveCopy() {
+    const validation = validateForm(values);
+    setErrors(validation.errors);
+
+    if (!validation.input) {
+      setFormError("Calculate a valid scenario before saving.");
+      setResult(null);
+      setChatMessages([]);
+      setChatError(null);
+      return;
+    }
+
+    if (!scenarioName.trim()) {
+      setFormError("Give this scenario a name before saving.");
+      return;
+    }
+
+    setSaving(true);
+    setFormError(null);
+
+    try {
+      const copyName = scenarioName.trim().endsWith(" copy")
+        ? scenarioName.trim()
+        : `${scenarioName.trim()} copy`;
+      const saved = await saveScenario(copyName, validation.input);
+      setActiveScenarioId(saved.id);
+      setScenarioName(saved.name);
+      setResult(saved.results);
+      await refreshScenarios();
+    } catch (error) {
+      setFormError(
+        error instanceof ApiError
+          ? error.details.join(" ") || error.message
+          : "Could not save a copy of this scenario.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleOpen(scenario: SavedScenario) {
     const nextValues = formFromInputs(scenario.inputs);
     setValues(nextValues);
@@ -210,6 +250,11 @@ export function CalculatorApp() {
     } finally {
       setDeletingId(null);
     }
+  }
+
+  function handleClearChat() {
+    setChatMessages([]);
+    setChatError(null);
   }
 
   async function handleAsk(message: string) {
@@ -310,6 +355,7 @@ export function CalculatorApp() {
               submitting={submitting}
               onChange={updateField}
               onSubmit={() => void runCalculation()}
+              onReset={() => void loadCase(DEFAULT_CASE.id)}
             />
             <ScenarioPanel
               scenarios={scenarios}
@@ -319,6 +365,7 @@ export function CalculatorApp() {
               deletingId={deletingId}
               onNameChange={setScenarioName}
               onSave={() => void handleSave()}
+              onSaveCopy={() => void handleSaveCopy()}
               onOpen={(scenario) => void handleOpen(scenario)}
               onNew={handleNewScenario}
               onDelete={(scenario) => void handleDelete(scenario)}
@@ -336,6 +383,7 @@ export function CalculatorApp() {
               sending={asking}
               error={chatError}
               onSend={(message) => void handleAsk(message)}
+              onClear={handleClearChat}
             />
           </div>
         </div>
