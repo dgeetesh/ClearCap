@@ -34,8 +34,12 @@ export function buildChatAnswer(input: {
   result: CalculationResult;
   nextInputs: CalculationInput;
 }): string {
-  const prose = keepProse(input.modelText);
   const whatIf = inputsChanged(input.baseline.inputs, input.nextInputs);
+  const prose = verifiedProse(
+    keepProse(input.modelText),
+    input.baseline,
+    input.result,
+  );
   const intro =
     prose ||
     (whatIf
@@ -61,6 +65,76 @@ function shouldExplainLenderDifference(question: string): boolean {
   return /why|differ|difference|borrow more|holding|compare|which lender|highest/i.test(
     question,
   );
+}
+
+function verifiedProse(
+  text: string,
+  baseline: CalculationResult,
+  result: CalculationResult,
+): string {
+  if (!text) {
+    return text;
+  }
+
+  const allowed = allowedAmounts(baseline, result);
+  const quoted = [...text.matchAll(/\$\s*([\d,]+(?:\.\d+)?)/g)].map((match) =>
+    normalizeAmount(match[1] ?? ''),
+  );
+
+  return quoted.every((amount) => allowed.has(amount)) ? text : '';
+}
+
+function allowedAmounts(
+  baseline: CalculationResult,
+  result: CalculationResult,
+): Set<string> {
+  const amounts = new Set<string>();
+  const add = (value: number) => {
+    amounts.add(normalizeAmount(String(Math.round(value))));
+    amounts.add(normalizeAmount(value.toFixed(2)));
+    amounts.add(normalizeAmount(String(value)));
+  };
+
+  for (const input of [baseline.inputs, result.inputs]) {
+    add(input.netMonthlyIncome);
+    add(input.grossAnnualIncome);
+    add(input.rentalIncomeMonthly);
+    add(input.declaredLivingExpenses);
+    add(input.existingLoanRepayments);
+    add(input.existingLoanBalances);
+    add(input.creditCardLimits);
+    add(input.loanTermYears);
+    add(input.dependants);
+  }
+
+  for (const lender of [...baseline.lenders, ...result.lenders]) {
+    add(lender.maximumBorrowing);
+    add(lender.monthlyRepayment);
+    add(lender.livingExpensesUsed);
+    add(lender.minimumLivingExpenses);
+    add(lender.countedRentalIncome);
+    add(lender.creditCardCommitment);
+    add(lender.monthlySurplus);
+    add(Math.floor(lender.servicingLimit));
+    add(lender.servicingLimit);
+    add(lender.dtiLimit);
+    add(lender.interestRatePercent);
+    add(lender.assessmentRatePercent);
+  }
+
+  for (const lender of result.lenders) {
+    const previous = findLender(baseline, lender.lenderId);
+    if (previous) {
+      add(lender.maximumBorrowing - previous.maximumBorrowing);
+      add(Math.abs(lender.maximumBorrowing - previous.maximumBorrowing));
+    }
+  }
+
+  return amounts;
+}
+
+function normalizeAmount(value: string): string {
+  return value.replace(/,/g, '').replace(/\.0+$/, '');
 }
 
 function keepProse(text: string): string {
@@ -163,7 +237,7 @@ function whatChangedSection(
     for (const lender of result.lenders) {
       const previous = findLender(baseline, lender.lenderId);
       lines.push(
-        `  - ${lender.lenderName}: ${money(previous?.creditCardCommitment ?? 0)} → ${money(lender.creditCardCommitment)}`,
+        `  - ${lender.lenderName}: ${moneyExact(previous?.creditCardCommitment ?? 0)} → ${moneyExact(lender.creditCardCommitment)}`,
       );
     }
   }
@@ -183,8 +257,20 @@ function whatChangedSection(
       return previous?.maximumBorrowing === lender.maximumBorrowing;
     })
   ) {
+    const figuresChanged = result.lenders.some((lender) => {
+      const previous = findLender(baseline, lender.lenderId);
+      return (
+        previous?.monthlySurplus !== lender.monthlySurplus ||
+        previous?.creditCardCommitment !== lender.creditCardCommitment ||
+        previous?.livingExpensesUsed !== lender.livingExpensesUsed ||
+        Math.floor(previous?.servicingLimit ?? 0) !==
+          Math.floor(lender.servicingLimit)
+      );
+    });
     lines.push(
-      '- The borrowing limits did not change, because the updated inputs did not change the figures each lender uses.',
+      figuresChanged
+        ? '- The borrowing limits did not change, because the updated figures still round down to the same $1,000 maximum.'
+        : '- The borrowing limits did not change.',
     );
   }
 

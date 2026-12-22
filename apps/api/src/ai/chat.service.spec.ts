@@ -103,4 +103,40 @@ describe('ChatService AI logging', () => {
     expect(first.tokenCostUsd).toBe(0.00027);
     expect(logs.join('\n')).not.toContain('secret-openai-key');
   });
+
+  it('does not return an invented amount when the model skips the tool', async () => {
+    const calculations = {
+      calculate: async () => baseline,
+    } as unknown as CalculationsService;
+
+    const complete = vi
+      .fn()
+      .mockResolvedValueOnce({
+        text: 'Lender C can lend $999,999.',
+        toolCalls: [],
+      })
+      .mockResolvedValueOnce({
+        text: 'Lender C can lend $999,999.',
+        toolCalls: [],
+      });
+
+    const factory = {
+      isConfigured: () => true,
+      getProvider: () => ({ complete }),
+      getProviderName: () => 'openai',
+      getModelName: () => 'gpt-4o-mini',
+    } as unknown as AiProviderFactory;
+
+    const service = new ChatService(calculations, factory);
+    const response = await service.ask({
+      message: 'Why can this client borrow more from Lender C?',
+      scenario,
+      history: [],
+    });
+
+    expect(complete).toHaveBeenCalledTimes(2);
+    expect(response.answer).not.toContain('$999,999');
+    expect(response.answer).toContain('$607,000');
+    expect(response.toolCalls).toEqual([]);
+  });
 });

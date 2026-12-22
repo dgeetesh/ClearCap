@@ -78,18 +78,41 @@ export class ChatService {
     ];
 
     try {
-      const first = await this.completeAndLog(provider, {
+      let first = await this.completeAndLog(provider, {
         system: SYSTEM_PROMPT,
         messages,
         tools: [CALCULATE_TOOL],
       });
 
+      if (first.toolCalls.length === 0 && !isSafeDecline(first.text)) {
+        first = await this.completeAndLog(provider, {
+          system: SYSTEM_PROMPT,
+          messages: [
+            ...messages,
+            {
+              role: 'user',
+              content:
+                'Call calculate_borrowing_power before quoting any amount. Do not invent figures.',
+            },
+          ],
+          tools: [CALCULATE_TOOL],
+        });
+      }
+
       if (first.toolCalls.length === 0) {
         return {
-          answer: formatChatAnswer(
-            first.text ||
-              'I can compare lender results and run what-if calculations for this scenario.',
-          ),
+          answer: quotesAmount(first.text)
+            ? buildChatAnswer({
+                question: request.message,
+                modelText: '',
+                baseline,
+                result: baseline,
+                nextInputs: request.scenario,
+              })
+            : formatChatAnswer(
+                first.text ||
+                  'I can compare lender results and run what-if calculations for this scenario.',
+              ),
           toolCalls: [],
           baseline,
         };
@@ -144,10 +167,13 @@ export class ChatService {
               result: latest.calculation,
               nextInputs: latest.inputs,
             })
-          : formatChatAnswer(
-              second.text ||
-                'I can compare lender results and run what-if calculations for this scenario.',
-            ),
+          : buildChatAnswer({
+              question: request.message,
+              modelText: '',
+              baseline,
+              result: baseline,
+              nextInputs: request.scenario,
+            }),
         toolCalls: toolResults.map((item) => ({
           name: item.name,
           result: item.result,
@@ -239,6 +265,18 @@ function summarise(
     }),
     bestLenderIds: result.bestLenderIds,
   };
+}
+
+function quotesAmount(text: string): boolean {
+  return /\$\s*\d/.test(text);
+}
+
+function isSafeDecline(text: string): boolean {
+  return (
+    Boolean(text) &&
+    !quotesAmount(text) &&
+    /only compare|unrelated|financial advice|what I can help/i.test(text)
+  );
 }
 
 function formatBaseline(baseline: CalculationResult) {

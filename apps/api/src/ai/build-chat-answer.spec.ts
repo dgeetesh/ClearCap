@@ -124,4 +124,41 @@ describe('buildChatAnswer', () => {
     expect(answer).toContain('| Lender | Maximum | Limit applied |');
     expect(answer).not.toContain('### Why the lenders differ');
   });
+
+  it('does not claim the figures stayed the same when a $1 card change leaves limits unchanged', () => {
+    const baseline = calculateBorrowingPower(case1, lenders);
+    const nextInputs = { ...case1, creditCardLimits: 9999 };
+    const result = calculateBorrowingPower(nextInputs, lenders);
+    const answer = buildChatAnswer({
+      question:
+        'How much would the limit change if the credit card limit dropped by $1?',
+      modelText: 'The rounded borrowing limits stayed the same.',
+      baseline,
+      result,
+      nextInputs,
+    });
+
+    expect(result.lenders[0]?.maximumBorrowing).toBe(579000);
+    expect(answer).toContain('Credit card limit: $10,000 → $9,999');
+    expect(answer).toContain(
+      'the updated figures still round down to the same $1,000 maximum',
+    );
+    expect(answer).not.toContain(
+      'the updated inputs did not change the figures each lender uses',
+    );
+  });
+
+  it('drops model prose that quotes an amount the calculator did not return', () => {
+    const baseline = calculateBorrowingPower(case1, lenders);
+    const answer = buildChatAnswer({
+      question: 'Why can this client borrow more from Lender C?',
+      modelText: 'Lender C can lend $999,999.',
+      baseline,
+      result: baseline,
+      nextInputs: case1,
+    });
+
+    expect(answer).not.toContain('$999,999');
+    expect(answer).toContain('| Lender C | $607,000 |');
+  });
 });

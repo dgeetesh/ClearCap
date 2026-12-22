@@ -164,7 +164,7 @@ function BlockedResults() {
         <CapacityBadge blocked />
       </div>
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))]">
         {EMPTY_LENDERS.map((name) => (
           <article
             key={name}
@@ -188,10 +188,12 @@ export function ResultsPanel({
   result,
   scenarioName,
   blocked = false,
+  stale = false,
 }: {
   result: CalculationResult | null;
   scenarioName?: string;
   blocked?: boolean;
+  stale?: boolean;
 }) {
   if (!result && blocked) {
     return <BlockedResults />;
@@ -205,11 +207,12 @@ export function ResultsPanel({
             Lender comparison
           </p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-navy">
-            Results appear here
+            {stale ? "Calculate again to update results" : "Results appear here"}
           </h2>
           <p className="mt-3 max-w-md text-sm leading-6 text-muted">
-            Load a reference case or enter a client, then calculate. Each lender
-            uses its own rate, rental shading, expense floor, and DTI cap.
+            {stale
+              ? "The form changed after the last calculation, so the previous lender amounts are no longer shown."
+              : "Load a reference case or enter a client, then calculate. Each lender uses its own rate, rental shading, expense floor, and DTI cap."}
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -258,7 +261,7 @@ export function ResultsPanel({
         </div>
       </div>
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))]">
         {result.lenders.map((lender) => {
           const featured = result.bestLenderIds.includes(lender.lenderId);
 

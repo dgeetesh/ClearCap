@@ -31,6 +31,13 @@ export function CalculatorApp() {
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [result, setResult] = useState<CalculationResult | null>(null);
+  const [calculatedValues, setCalculatedValues] = useState<FormState | null>(
+    null,
+  );
+  const [resultsStale, setResultsStale] = useState(false);
+  const [scenarioLoadError, setScenarioLoadError] = useState<string | null>(
+    null,
+  );
   const [submitting, setSubmitting] = useState(false);
   const [activeCase, setActiveCase] = useState<string | null>(DEFAULT_CASE.id);
   const [scenarios, setScenarios] = useState<SavedScenario[]>([]);
@@ -44,7 +51,9 @@ export function CalculatorApp() {
 
   const summary = (() => {
     if (!result) {
-      return "Enter a client scenario to compare Lender A, B, and C.";
+      return resultsStale
+        ? "Inputs changed. Calculate again to update the comparison."
+        : "Enter a client scenario to compare Lender A, B, and C.";
     }
 
     const winners = result.lenders.filter((lender) =>
@@ -68,10 +77,15 @@ export function CalculatorApp() {
         const saved = await listScenarios();
         if (active) {
           setScenarios(saved);
+          setScenarioLoadError(null);
         }
-      } catch {
+      } catch (error) {
         if (active) {
-          setScenarios([]);
+          setScenarioLoadError(
+            error instanceof ApiError
+              ? error.details.join(" ") || error.message
+              : "Could not load saved scenarios.",
+          );
         }
       }
 
@@ -96,6 +110,8 @@ export function CalculatorApp() {
         const nextResult = await calculateBorrowingPower(validation.input);
         if (active) {
           setResult(nextResult);
+          setCalculatedValues(DEFAULT_CASE.values);
+          setResultsStale(false);
           setChatMessages([]);
           setChatError(null);
         }
@@ -126,8 +142,13 @@ export function CalculatorApp() {
   async function refreshScenarios() {
     try {
       setScenarios(await listScenarios());
-    } catch {
-      setScenarios([]);
+      setScenarioLoadError(null);
+    } catch (error) {
+      setScenarioLoadError(
+        error instanceof ApiError
+          ? error.details.join(" ") || error.message
+          : "Could not load saved scenarios.",
+      );
     }
   }
 
@@ -140,6 +161,15 @@ export function CalculatorApp() {
 
     if (!validateForm(nextValues).input) {
       setResult(null);
+      setResultsStale(false);
+      setChatMessages([]);
+      setChatError(null);
+      return;
+    }
+
+    if (calculatedValues && !sameForm(calculatedValues, nextValues)) {
+      setResult(null);
+      setResultsStale(true);
       setChatMessages([]);
       setChatError(null);
     }
@@ -161,6 +191,8 @@ export function CalculatorApp() {
     try {
       const nextResult = await calculateBorrowingPower(validation.input);
       setResult(nextResult);
+      setCalculatedValues(nextValues);
+      setResultsStale(false);
       setChatMessages([]);
       setChatError(null);
       return validation.input;
@@ -217,6 +249,8 @@ export function CalculatorApp() {
         : await saveScenario(scenarioName.trim(), validation.input);
       setActiveScenarioId(saved.id);
       setResult(saved.results);
+      setCalculatedValues(values);
+      setResultsStale(false);
       await refreshScenarios();
     } catch (error) {
       setFormError(
@@ -257,6 +291,8 @@ export function CalculatorApp() {
       setActiveScenarioId(saved.id);
       setScenarioName(saved.name);
       setResult(saved.results);
+      setCalculatedValues(values);
+      setResultsStale(false);
       await refreshScenarios();
     } catch (error) {
       setFormError(
@@ -277,6 +313,8 @@ export function CalculatorApp() {
     setActiveCase(null);
     setErrors({});
     setResult(scenario.results);
+    setCalculatedValues(nextValues);
+    setResultsStale(false);
     setChatMessages([]);
     setChatError(null);
     await runCalculation(nextValues);
@@ -352,13 +390,15 @@ export function CalculatorApp() {
       <header className="border-b border-white/10 bg-navy text-white">
         <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal text-lg font-semibold">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal text-lg font-semibold">
                 C
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-lg font-semibold tracking-tight">ClearCap</p>
-                <p className="text-sm text-white/65">Borrowing power calculator</p>
+                <p className="truncate text-sm text-white/65">
+                  Borrowing power calculator
+                </p>
               </div>
             </div>
             <ServerStatus />
@@ -406,7 +446,7 @@ export function CalculatorApp() {
         ) : null}
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(420px,500px)_minmax(0,1fr)]">
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-5">
             <ClientForm
               values={values}
               errors={errors}
@@ -417,6 +457,7 @@ export function CalculatorApp() {
             />
             <ScenarioPanel
               scenarios={scenarios}
+              loadError={scenarioLoadError}
               activeId={activeScenarioId}
               name={scenarioName}
               saving={saving}
@@ -429,11 +470,12 @@ export function CalculatorApp() {
               onDelete={(scenario) => void handleDelete(scenario)}
             />
           </div>
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-5">
             <ResultsPanel
               result={result}
               scenarioName={scenarioName}
               blocked={!result && !validateForm(values).input}
+              stale={resultsStale}
             />
             <ChatPanel
               disabled={!result}
@@ -447,6 +489,12 @@ export function CalculatorApp() {
         </div>
       </main>
     </div>
+  );
+}
+
+function sameForm(left: FormState, right: FormState): boolean {
+  return (Object.keys(left) as (keyof FormState)[]).every(
+    (key) => left[key] === right[key],
   );
 }
 

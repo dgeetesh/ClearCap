@@ -6,6 +6,7 @@ import type { SavedScenario } from "@/lib/types";
 
 type ScenarioPanelProps = {
   scenarios: SavedScenario[];
+  loadError?: string | null;
   activeId: string | null;
   name: string;
   saving: boolean;
@@ -76,6 +77,7 @@ function FolderIcon() {
 
 export function ScenarioPanel({
   scenarios,
+  loadError = null,
   activeId,
   name,
   saving,
@@ -112,7 +114,7 @@ export function ScenarioPanel({
   }, [pendingDeleteScenario, deleting]);
 
   return (
-    <section className="rounded-[28px] border border-white/70 bg-paper/90 p-5 shadow-[0_20px_50px_rgba(12,35,64,0.08)]">
+    <section className="min-w-0 rounded-[28px] border border-white/70 bg-paper/90 p-5 shadow-[0_20px_50px_rgba(12,35,64,0.08)]">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="text-navy">
@@ -164,7 +166,12 @@ export function ScenarioPanel({
       </div>
 
       <div className="mt-4 max-h-72 space-y-2 overflow-y-auto pr-1">
-        {scenarios.length === 0 ? (
+        {loadError ? (
+          <p role="alert" className="text-sm text-danger">
+            {loadError}
+          </p>
+        ) : null}
+        {scenarios.length === 0 && !loadError ? (
           <p className="text-sm text-muted">No saved scenarios yet.</p>
         ) : (
           scenarios.map((scenario) => {

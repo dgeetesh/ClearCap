@@ -69,7 +69,7 @@ export function ClientForm({
 }: ClientFormProps) {
   return (
     <form
-      className="rounded-[28px] border border-white/70 bg-paper/90 p-5 shadow-[0_20px_50px_rgba(12,35,64,0.08)] backdrop-blur sm:p-6"
+      className="min-w-0 rounded-[28px] border border-white/70 bg-paper/90 p-5 shadow-[0_20px_50px_rgba(12,35,64,0.08)] backdrop-blur sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();

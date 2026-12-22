@@ -81,7 +81,7 @@ export function ChatPanel({
   }
 
   return (
-    <section className="rounded-[28px] border border-white/70 bg-white p-5 shadow-[0_20px_50px_rgba(12,35,64,0.06)]">
+    <section className="min-w-0 rounded-[28px] border border-white/70 bg-white p-5 shadow-[0_20px_50px_rgba(12,35,64,0.06)]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <AiIcon />
@@ -174,7 +174,7 @@ export function ChatPanel({
           onChange={(event) => setDraft(event.target.value)}
           disabled={disabled || sending}
           placeholder="Ask about this scenario"
-          className="h-11 flex-1 rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-teal focus:ring-4 focus:ring-teal/10 disabled:opacity-60"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-teal focus:ring-4 focus:ring-teal/10 disabled:opacity-60"
         />
         <button
           type="submit"
