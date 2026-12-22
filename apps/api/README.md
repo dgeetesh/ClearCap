@@ -17,4 +17,6 @@ The API listens on http://localhost:3001.
 - `POST /scenarios`
 - `GET /scenarios/:id`
 - `PATCH /scenarios/:id`
+- `POST /scenarios/:id/recalculate`
+- `DELETE /scenarios/:id`
 - `POST /chat`
