@@ -126,7 +126,7 @@ export function ChatPanel({
 
       <div
         ref={listRef}
-        className="mt-4 max-h-96 space-y-3 overflow-y-auto rounded-2xl bg-sand/50 p-3"
+        className="mt-4 max-h-[36rem] space-y-3 overflow-y-auto rounded-2xl bg-sand/50 p-3"
       >
         {messages.length === 0 ? (
           <p className="text-sm text-muted">
@@ -139,7 +139,7 @@ export function ChatPanel({
               className={`rounded-2xl px-3 py-2 text-sm leading-6 ${
                 message.role === "user"
                   ? "ml-8 bg-navy text-white"
-                  : "mr-8 bg-white text-ink"
+                  : "bg-white text-ink"
               }`}
             >
               {message.role === "assistant" ? (

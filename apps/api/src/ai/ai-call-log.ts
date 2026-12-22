@@ -1,6 +1,6 @@
 import type { TokenUsage } from './ai.types.js';
 
-export const PROMPT_VERSION = 'clearcap-broker-v2';
+export const PROMPT_VERSION = 'clearcap-broker-v5';
 
 type PricePerMillion = {
   input: number;

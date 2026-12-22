@@ -116,7 +116,11 @@ input[type="number"] {
 }
 
 .chat-markdown li + li {
-  margin-top: 0.2rem;
+  margin-top: 0.35rem;
+}
+
+.chat-markdown li {
+  padding-left: 0.15rem;
 }
 
 .chat-markdown strong {
@@ -154,7 +158,9 @@ input[type="number"] {
 }
 
 .chat-markdown table {
+  display: block;
   width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
   font-size: 0.8rem;
 }
@@ -162,8 +168,9 @@ input[type="number"] {
 .chat-markdown th,
 .chat-markdown td {
   border: 1px solid var(--line);
-  padding: 0.35rem 0.5rem;
+  padding: 0.4rem 0.55rem;
   text-align: left;
+  white-space: nowrap;
 }
 
 .chat-markdown th {

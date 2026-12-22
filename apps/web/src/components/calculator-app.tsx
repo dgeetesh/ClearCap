@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChatPanel } from "@/components/chat-panel";
 import { ClientForm } from "@/components/client-form";
 import { ResultsPanel } from "@/components/results-panel";
@@ -42,7 +42,7 @@ export function CalculatorApp() {
   const [chatError, setChatError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
 
-  const summary = useMemo(() => {
+  const summary = (() => {
     if (!result) {
       return "Enter a client scenario to compare Lender A, B, and C.";
     }
@@ -58,11 +58,69 @@ export function CalculatorApp() {
     return `${winners.map((lender) => lender.lenderName).join(" and ")} ${
       winners.length > 1 ? "offer" : "offers"
     } the highest borrowing power.`;
-  }, [result]);
+  })();
 
   useEffect(() => {
-    void refreshScenarios();
-    void loadCase(DEFAULT_CASE.id);
+    let active = true;
+
+    async function start() {
+      try {
+        const saved = await listScenarios();
+        if (active) {
+          setScenarios(saved);
+        }
+      } catch {
+        if (active) {
+          setScenarios([]);
+        }
+      }
+
+      if (!active) {
+        return;
+      }
+
+      setValues(DEFAULT_CASE.values);
+      setActiveCase(DEFAULT_CASE.id);
+      setActiveScenarioId(null);
+      setScenarioName(DEFAULT_CASE.label);
+      setErrors({});
+      setSubmitting(true);
+      setFormError(null);
+
+      try {
+        const validation = validateForm(DEFAULT_CASE.values);
+        if (!validation.input) {
+          return;
+        }
+
+        const nextResult = await calculateBorrowingPower(validation.input);
+        if (active) {
+          setResult(nextResult);
+          setChatMessages([]);
+          setChatError(null);
+        }
+      } catch (error) {
+        if (!active) {
+          return;
+        }
+
+        setResult(null);
+        if (error instanceof ApiError) {
+          setFormError(error.details.join(" ") || error.message);
+        } else {
+          setFormError("Something went wrong while calculating this scenario.");
+        }
+      } finally {
+        if (active) {
+          setSubmitting(false);
+        }
+      }
+    }
+
+    void start();
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function refreshScenarios() {

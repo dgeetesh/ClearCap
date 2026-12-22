@@ -88,10 +88,16 @@ export function ScenarioPanel({
   onDelete,
 }: ScenarioPanelProps) {
   const [pendingDelete, setPendingDelete] = useState<SavedScenario | null>(null);
-  const deleting = pendingDelete !== null && deletingId === pendingDelete.id;
+  const pendingDeleteScenario =
+    pendingDelete &&
+    scenarios.some((scenario) => scenario.id === pendingDelete.id)
+      ? pendingDelete
+      : null;
+  const deleting =
+    pendingDeleteScenario !== null && deletingId === pendingDeleteScenario.id;
 
   useEffect(() => {
-    if (!pendingDelete) {
+    if (!pendingDeleteScenario) {
       return;
     }
 
@@ -103,16 +109,7 @@ export function ScenarioPanel({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pendingDelete, deleting]);
-
-  useEffect(() => {
-    if (
-      pendingDelete &&
-      !scenarios.some((scenario) => scenario.id === pendingDelete.id)
-    ) {
-      setPendingDelete(null);
-    }
-  }, [pendingDelete, scenarios]);
+  }, [pendingDeleteScenario, deleting]);
 
   return (
     <section className="rounded-[28px] border border-white/70 bg-paper/90 p-5 shadow-[0_20px_50px_rgba(12,35,64,0.08)]">
@@ -222,7 +219,7 @@ export function ScenarioPanel({
         )}
       </div>
 
-      {pendingDelete ? (
+      {pendingDeleteScenario ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-navy/40 px-4"
           onClick={() => {
@@ -245,7 +242,7 @@ export function ScenarioPanel({
               Delete scenario
             </h3>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Delete “{pendingDelete.name}”? This removes it from the saved list.
+              Delete “{pendingDeleteScenario.name}”? This removes it from the saved list.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
@@ -258,7 +255,7 @@ export function ScenarioPanel({
               </button>
               <button
                 type="button"
-                onClick={() => onDelete(pendingDelete)}
+                onClick={() => onDelete(pendingDeleteScenario)}
                 disabled={deleting}
                 className="h-10 rounded-full bg-danger px-4 text-sm font-semibold text-white transition hover:bg-[#9d1e15] disabled:cursor-wait disabled:opacity-70"
               >

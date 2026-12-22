@@ -16,7 +16,7 @@ The API calculates borrowing power for three lenders, shows which limit applied,
 - **Multi-lender comparison:** compare Lender A, B, and C using each lender's own rules.
 - **Calculation breakdown:** servicing limit, DTI limit, monthly repayment, expenses used, and surplus.
 - **Scenario management:** save, reopen, rename, recalculate, copy, and delete scenarios. Each list row shows the highest maximum and the household.
-- **AI assistant:** ask what-if questions. Answers render as formatted markdown. **Clear chat** empties the conversation. The model calls `calculate_borrowing_power` instead of inventing amounts.
+- **AI assistant:** ask what-if questions. Answers include a calculator table of the limits, the change, and why the numbers differ. **Clear chat** empties the conversation. The model calls `calculate_borrowing_power` instead of inventing amounts.
 - **PDF export:** download a comparison of the current scenario.
 - **AI call logging:** each model call writes prompt version, tools, response time, token counts, and estimated cost. API keys are not logged.
 - **Live indicator:** the header checks `/health` and offers **Start server** if the API is asleep.
@@ -51,7 +51,7 @@ Reviewers can check the brief on the current local app, and on the live site aft
 4. Click **Case 3**. Expect Lender A `$0`, Lender B `$0`, Lender C `$6,000` / `$37.10`. Case 3 labels A and B as servicing with negative surplus.
 5. Enter `-100` as net monthly income and calculate. Expect `Net monthly income cannot be negative.` Previous results should clear.
 6. Save a named scenario, reopen it, change the name or a field, and update it. **Save Copy** keeps the original and adds a new row. Delete is available from the list.
-7. Ask `Why can this client borrow more from Lender C?`. The answer should show the calculator amounts, for example `Lender C: $607,000`, with formatted markdown. **Clear chat** removes the conversation.
+7. Ask `Why can this client borrow more from Lender C?`. The answer should show a calculator table of each lender maximum, then explain the difference, for example Lender C using a lower living-expense floor. Ask the `$5,000` card-limit question and expect current limit, new limit, and change for each lender. Ask `What if they paid off the car loan?` on Case 1 and expect a note that repayments are already `$0`, without a lender-difference section. **Clear chat** removes the conversation.
 8. Click **Export PDF** on a calculated scenario. The downloaded file should list the client inputs and all three lender results.
 9. Change a field, then click **Reset to example values**. The form should return to Case 1 and Lender C should show `$607,000`.
 

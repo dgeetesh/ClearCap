@@ -3,21 +3,31 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import type { CalculationResult } from '../calculations/calculator.js';
 import { CalculationsService } from '../calculations/calculations.service.js';
 import { calculationInputSchema } from '../calculations/calculations.schema.js';
 import { buildAiCallLog } from './ai-call-log.js';
 import { AiProviderFactory } from './ai.provider.factory.js';
 import type { ChatRequest } from './chat.schema.js';
 import type { AiProvider, ModelTurn, ToolDefinition } from './ai.types.js';
+import { buildChatAnswer } from './build-chat-answer.js';
+import { formatChatAnswer } from './format-chat-answer.js';
 
 export const SYSTEM_PROMPT = `You are ClearCap's broker assistant.
 Answer only questions about the current borrowing-power scenario.
 You must not do arithmetic yourself. Every number in your answer must come from the calculate_borrowing_power tool.
 If the user asks for personal financial advice, such as whether a client should buy a property, politely decline and explain that you can only compare lender results and run what-if calculations.
 If the question is unrelated to this scenario, politely decline and explain what you can help with.
-Always show the numbers behind the answer, for example "Lender C: $935,000 (DTI limit)".
+Write two to four sentences that answer the question in plain language a broker can follow.
+Explain why the lenders differ, using living expenses used, monthly surplus, credit card commitment, and whether servicing or DTI applied.
+For a what-if, say what input changed and how each maximum moved, using previousMaximumBorrowing and changeFromCurrent.
+If changeFromCurrent is 0, say the limit did not change and why.
+The server will add the comparison table from the calculator. Do not build a table or a lender amount list.
 Use the current scenario limits when you describe a lender. Do not say a lender switches to servicing or DTI unless the tool result shows a different limitApplied from the current scenario.
-Keep answers short and practical.`;
+Call the expense figure living expenses used. Do not call a lender minimum "declared living expenses".
+The current scenario already includes existing loan repayments and balances. If those amounts are 0, say there is no car loan to pay off. Do not ask the broker to re-enter figures that are already in the scenario.
+Write naturally. Say "Lender C uses $2,400 of living expenses". Refer to the applicant as the client.
+Keep the explanation practical. Do not invent figures.`;
 
 const CALCULATE_TOOL: ToolDefinition = {
   name: 'calculate_borrowing_power',
@@ -63,9 +73,7 @@ export class ChatService {
       ...request.history,
       {
         role: 'user' as const,
-        content: `Current scenario: ${JSON.stringify(request.scenario)}\nCurrent limits: ${baseline.lenders
-          .map((lender) => `${lender.lenderName}=${lender.limitApplied}`)
-          .join(', ')}\nCall calculate_borrowing_power before quoting any amount.\nQuestion: ${request.message}`,
+        content: `Current scenario: ${JSON.stringify(request.scenario)}\nCurrent results:\n${formatBaseline(baseline)}\nCall calculate_borrowing_power before quoting any amount. Use previousMaximumBorrowing and changeFromCurrent from the tool result when you explain a what-if.\nQuestion: ${request.message}`,
       },
     ];
 
@@ -78,9 +86,10 @@ export class ChatService {
 
       if (first.toolCalls.length === 0) {
         return {
-          answer:
+          answer: formatChatAnswer(
             first.text ||
-            'I can compare lender results and run what-if calculations for this scenario.',
+              'I can compare lender results and run what-if calculations for this scenario.',
+          ),
           toolCalls: [],
           baseline,
         };
@@ -105,7 +114,9 @@ export class ChatService {
           id: call.id,
           name: call.name,
           arguments: call.arguments,
-          result: summarise(result),
+          result: summarise(result, baseline),
+          calculation: result,
+          inputs: parsed.data,
         });
       }
 
@@ -113,12 +124,30 @@ export class ChatService {
         system: SYSTEM_PROMPT,
         messages,
         tools: [CALCULATE_TOOL],
-        toolResults,
+        toolResults: toolResults.map((item) => ({
+          id: item.id,
+          name: item.name,
+          arguments: item.arguments,
+          result: item.result,
+        })),
         continuation: first.continuation,
       });
 
+      const latest = toolResults.at(-1);
+
       return {
-        answer: second.text || formatFallback(toolResults),
+        answer: latest
+          ? buildChatAnswer({
+              question: request.message,
+              modelText: formatChatAnswer(second.text || ''),
+              baseline,
+              result: latest.calculation,
+              nextInputs: latest.inputs,
+            })
+          : formatChatAnswer(
+              second.text ||
+                'I can compare lender results and run what-if calculations for this scenario.',
+            ),
         toolCalls: toolResults.map((item) => ({
           name: item.name,
           result: item.result,
@@ -182,37 +211,43 @@ export class ChatService {
   }
 }
 
-function summarise(result: Awaited<ReturnType<CalculationsService['calculate']>>) {
+function summarise(
+  result: CalculationResult,
+  baseline: CalculationResult,
+) {
   return {
-    lenders: result.lenders.map((lender) => ({
-      lender: lender.lenderName,
-      maximumBorrowing: lender.maximumBorrowing,
-      monthlyRepayment: lender.monthlyRepayment,
-      limitApplied: lender.limitApplied,
-      monthlySurplus: Number(lender.monthlySurplus.toFixed(2)),
-      surplusIsZeroOrNegative: lender.surplusIsZeroOrNegative,
-      livingExpensesUsed: lender.livingExpensesUsed,
-      servicingLimit: Math.floor(lender.servicingLimit),
-      dtiLimit: lender.dtiLimit,
-    })),
+    lenders: result.lenders.map((lender) => {
+      const previous = baseline.lenders.find(
+        (item) => item.lenderId === lender.lenderId,
+      );
+      const previousMaximumBorrowing = previous?.maximumBorrowing ?? 0;
+
+      return {
+        lender: lender.lenderName,
+        maximumBorrowing: lender.maximumBorrowing,
+        previousMaximumBorrowing,
+        changeFromCurrent: lender.maximumBorrowing - previousMaximumBorrowing,
+        monthlyRepayment: lender.monthlyRepayment,
+        limitApplied: lender.limitApplied,
+        monthlySurplus: Number(lender.monthlySurplus.toFixed(2)),
+        surplusIsZeroOrNegative: lender.surplusIsZeroOrNegative,
+        livingExpensesUsed: lender.livingExpensesUsed,
+        creditCardCommitment: lender.creditCardCommitment,
+        servicingLimit: Math.floor(lender.servicingLimit),
+        dtiLimit: lender.dtiLimit,
+      };
+    }),
     bestLenderIds: result.bestLenderIds,
   };
 }
 
-function formatFallback(
-  toolResults: { result: ReturnType<typeof summarise> }[],
-) {
-  const latest = toolResults.at(-1)?.result;
-  if (!latest) {
-    return 'I recalculated the scenario, but could not draft a full explanation.';
-  }
-
-  return latest.lenders
+function formatBaseline(baseline: CalculationResult) {
+  return baseline.lenders
     .map(
       (lender) =>
-        `${lender.lender}: $${lender.maximumBorrowing.toLocaleString('en-AU')} (${lender.limitApplied} limit)`,
+        `- ${lender.lenderName}: maximum $${lender.maximumBorrowing.toLocaleString('en-AU')}, ${lender.limitApplied}, living expenses used $${lender.livingExpensesUsed.toLocaleString('en-AU')}, monthly surplus $${lender.monthlySurplus.toFixed(2)}, credit card commitment $${lender.creditCardCommitment.toLocaleString('en-AU')}, servicing limit $${Math.floor(lender.servicingLimit).toLocaleString('en-AU')}, DTI limit $${lender.dtiLimit.toLocaleString('en-AU')}`,
     )
-    .join('. ');
+    .join('\n');
 }
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
