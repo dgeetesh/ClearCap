@@ -88,11 +88,15 @@ export class ChatService {
           continue;
         }
 
-        const merged = calculationInputSchema.parse({
+        const parsed = calculationInputSchema.safeParse({
           ...request.scenario,
           ...call.arguments,
         });
-        const result = await this.calculationsService.calculate(merged);
+        if (!parsed.success) {
+          continue;
+        }
+
+        const result = await this.calculationsService.calculate(parsed.data);
         toolResults.push({
           id: call.id,
           name: call.name,

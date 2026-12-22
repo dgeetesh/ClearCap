@@ -33,8 +33,10 @@ export function validateForm(values: FormState): {
   const errors: Partial<Record<keyof FormState, string>> = {};
 
   const dependants = parseFormNumber(values.dependants);
-  if (dependants === null) {
+  if (values.dependants.trim() === "") {
     errors.dependants = "Number of dependants is required.";
+  } else if (dependants === null) {
+    errors.dependants = "Number of dependants must be a number.";
   } else if (!Number.isInteger(dependants)) {
     errors.dependants = "Number of dependants must be a whole number.";
   } else if (dependants < 0) {
@@ -42,8 +44,10 @@ export function validateForm(values: FormState): {
   }
 
   const loanTermYears = parseFormNumber(values.loanTermYears);
-  if (loanTermYears === null) {
+  if (values.loanTermYears.trim() === "") {
     errors.loanTermYears = "Loan term is required.";
+  } else if (loanTermYears === null) {
+    errors.loanTermYears = "Loan term must be a number.";
   } else if (!Number.isInteger(loanTermYears)) {
     errors.loanTermYears = "Loan term must be a whole number of years.";
   } else if (loanTermYears < 1 || loanTermYears > 40) {
@@ -52,9 +56,12 @@ export function validateForm(values: FormState): {
 
   const money: Partial<CalculationInput> = {};
   for (const field of MONEY_FIELDS) {
-    const parsed = parseFormNumber(values[field.key]);
-    if (parsed === null) {
+    const raw = values[field.key];
+    const parsed = parseFormNumber(raw);
+    if (raw.trim() === "") {
       errors[field.key] = `${field.label} is required.`;
+    } else if (parsed === null) {
+      errors[field.key] = `${field.label} must be a number.`;
     } else if (parsed < 0) {
       errors[field.key] = `${field.label} cannot be negative.`;
     } else {

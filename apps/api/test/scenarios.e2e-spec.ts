@@ -66,4 +66,17 @@ describe('Scenarios API (e2e)', () => {
     expect(updated.body.name).toBe('Case 1 edited');
     expect(updated.body.results.lenders[0].maximumBorrowing).toBeGreaterThan(579000);
   });
+
+  it('rejects a scenario with no name', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/scenarios')
+      .send({ name: '   ', inputs: validCase1 })
+      .expect(400);
+
+    const messages = Array.isArray(response.body.message)
+      ? response.body.message.join(' ')
+      : String(response.body.message);
+
+    expect(messages.toLowerCase()).toContain('scenario name is required');
+  });
 });

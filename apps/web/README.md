@@ -2,6 +2,8 @@
 
 Next.js front end for the borrowing power calculator.
 
+Use the root [README](../../README.md) for setup, tests, live URLs, and review checks.
+
 ```bash
 pnpm dev
 ```

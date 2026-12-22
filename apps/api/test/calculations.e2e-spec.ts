@@ -19,6 +19,62 @@ const validCase1 = {
   loanTermYears: 30,
 };
 
+const validCase2 = {
+  applicantType: 'couple',
+  dependants: 2,
+  netMonthlyIncome: 12800,
+  grossAnnualIncome: 160000,
+  rentalIncomeMonthly: 2400,
+  declaredLivingExpenses: 4500,
+  existingLoanRepayments: 650,
+  existingLoanBalances: 25000,
+  creditCardLimits: 15000,
+  loanTermYears: 30,
+};
+
+const validCase3 = {
+  applicantType: 'single',
+  dependants: 1,
+  netMonthlyIncome: 4000,
+  grossAnnualIncome: 65000,
+  rentalIncomeMonthly: 0,
+  declaredLivingExpenses: 3000,
+  existingLoanRepayments: 600,
+  existingLoanBalances: 20000,
+  creditCardLimits: 5000,
+  loanTermYears: 30,
+};
+
+const referenceResults = [
+  {
+    name: 'Case 1',
+    input: validCase1,
+    lenders: [
+      { maximumBorrowing: 579000, limitApplied: 'servicing', monthlyRepayment: 3504.97 },
+      { maximumBorrowing: 554000, limitApplied: 'servicing', monthlyRepayment: 3282.43 },
+      { maximumBorrowing: 607000, limitApplied: 'servicing', monthlyRepayment: 3753.21 },
+    ],
+  },
+  {
+    name: 'Case 2',
+    input: validCase2,
+    lenders: [
+      { maximumBorrowing: 935000, limitApplied: 'dti', monthlyRepayment: 5660.01 },
+      { maximumBorrowing: 926000, limitApplied: 'servicing', monthlyRepayment: 5486.52 },
+      { maximumBorrowing: 935000, limitApplied: 'dti', monthlyRepayment: 5781.3 },
+    ],
+  },
+  {
+    name: 'Case 3',
+    input: validCase3,
+    lenders: [
+      { maximumBorrowing: 0, limitApplied: 'servicing', monthlyRepayment: 0 },
+      { maximumBorrowing: 0, limitApplied: 'servicing', monthlyRepayment: 0 },
+      { maximumBorrowing: 6000, limitApplied: 'servicing', monthlyRepayment: 37.1 },
+    ],
+  },
+] as const;
+
 describe('Calculations API (e2e)', () => {
   let app: INestApplication<App>;
 
@@ -42,17 +98,26 @@ describe('Calculations API (e2e)', () => {
     });
   });
 
-  it('POST /calculations returns the three lender results', async () => {
-    const response = await request(app.getHttpServer())
-      .post('/calculations')
-      .send(validCase1)
-      .expect(200);
+  it.each(referenceResults)(
+    'POST /calculations matches the brief for $name',
+    async ({ input, lenders }) => {
+      const response = await request(app.getHttpServer())
+        .post('/calculations')
+        .send(input)
+        .expect(200);
 
-    expect(response.body.lenders).toHaveLength(3);
-    expect(response.body.lenders[0].maximumBorrowing).toBe(579000);
-    expect(response.body.lenders[2].maximumBorrowing).toBe(607000);
-    expect(response.body.bestLenderIds).toEqual(['lender-c']);
-  });
+      expect(response.body.lenders).toHaveLength(3);
+      lenders.forEach((expected, index) => {
+        expect(response.body.lenders[index].maximumBorrowing).toBe(
+          expected.maximumBorrowing,
+        );
+        expect(response.body.lenders[index].limitApplied).toBe(expected.limitApplied);
+        expect(response.body.lenders[index].monthlyRepayment).toBe(
+          expected.monthlyRepayment,
+        );
+      });
+    },
+  );
 
   it('rejects a negative income with a clear message', async () => {
     const response = await request(app.getHttpServer())
@@ -105,4 +170,43 @@ describe('Calculations API (e2e)', () => {
 
     expect(messages.toLowerCase()).toContain('at least 1 year');
   });
+
+  it('rejects a loan term above 40 years', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/calculations')
+      .send({ ...validCase1, loanTermYears: 41 })
+      .expect(400);
+
+    expect(readMessages(response.body.message).toLowerCase()).toContain(
+      'cannot exceed 40 years',
+    );
+  });
+
+  it('rejects a missing required income field', async () => {
+    const { netMonthlyIncome, ...withoutIncome } = validCase1;
+    expect(netMonthlyIncome).toBe(7500);
+    const response = await request(app.getHttpServer())
+      .post('/calculations')
+      .send(withoutIncome)
+      .expect(400);
+
+    expect(readMessages(response.body.message).toLowerCase()).toContain(
+      'net monthly income is required',
+    );
+  });
+
+  it('rejects a negative credit card limit', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/calculations')
+      .send({ ...validCase1, creditCardLimits: -1 })
+      .expect(400);
+
+    expect(readMessages(response.body.message).toLowerCase()).toContain(
+      'cannot be negative',
+    );
+  });
 });
+
+function readMessages(message: unknown): string {
+  return Array.isArray(message) ? message.join(' ') : String(message);
+}

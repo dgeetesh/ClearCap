@@ -41,6 +41,13 @@ describe('Chat API (e2e)', () => {
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
+
+    // Prisma reloads apps/api/.env on connect, which can restore local AI keys.
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GOOGLE_API_KEY;
+    delete process.env.AI_PROVIDER;
   });
 
   afterEach(async () => {
