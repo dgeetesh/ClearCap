@@ -178,11 +178,6 @@ export function CalculatorApp() {
   }
 
   async function handleDelete(scenario: SavedScenario) {
-    const confirmed = window.confirm(`Delete "${scenario.name}"?`);
-    if (!confirmed) {
-      return;
-    }
-
     setDeletingId(scenario.id);
     setFormError(null);
 

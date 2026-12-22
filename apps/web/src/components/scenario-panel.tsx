@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { formatAud } from "@/lib/format";
 import type { SavedScenario } from "@/lib/types";
 
@@ -84,6 +85,33 @@ export function ScenarioPanel({
   onNew,
   onDelete,
 }: ScenarioPanelProps) {
+  const [pendingDelete, setPendingDelete] = useState<SavedScenario | null>(null);
+  const deleting = pendingDelete !== null && deletingId === pendingDelete.id;
+
+  useEffect(() => {
+    if (!pendingDelete) {
+      return;
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !deleting) {
+        setPendingDelete(null);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pendingDelete, deleting]);
+
+  useEffect(() => {
+    if (
+      pendingDelete &&
+      !scenarios.some((scenario) => scenario.id === pendingDelete.id)
+    ) {
+      setPendingDelete(null);
+    }
+  }, [pendingDelete, scenarios]);
+
   return (
     <section className="rounded-[28px] border border-white/70 bg-paper/90 p-5 shadow-[0_20px_50px_rgba(12,35,64,0.08)]">
       <div className="flex items-center justify-between gap-3">
@@ -165,7 +193,7 @@ export function ScenarioPanel({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onDelete(scenario)}
+                  onClick={() => setPendingDelete(scenario)}
                   disabled={deletingId === scenario.id}
                   aria-label={`Delete ${scenario.name}`}
                   className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition disabled:cursor-wait disabled:opacity-60 ${
@@ -181,6 +209,53 @@ export function ScenarioPanel({
           })
         )}
       </div>
+
+      {pendingDelete ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/40 px-4"
+          onClick={() => {
+            if (!deleting) {
+              setPendingDelete(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-scenario-title"
+            className="w-full max-w-sm rounded-3xl border border-white/70 bg-white p-5 shadow-[0_24px_60px_rgba(12,35,64,0.22)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3
+              id="delete-scenario-title"
+              className="text-lg font-semibold tracking-tight text-navy"
+            >
+              Delete scenario
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Delete “{pendingDelete.name}”? This removes it from the saved list.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                disabled={deleting}
+                className="h-10 rounded-full border border-line bg-white px-4 text-sm font-medium text-navy transition hover:border-navy/30 disabled:cursor-wait disabled:opacity-70"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => onDelete(pendingDelete)}
+                disabled={deleting}
+                className="h-10 rounded-full bg-danger px-4 text-sm font-semibold text-white transition hover:bg-[#9d1e15] disabled:cursor-wait disabled:opacity-70"
+              >
+                {deleting ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
