@@ -11,6 +11,54 @@ function limitLabel(lender: LenderCalculation): string {
   return lender.limitApplied === "dti" ? "DTI" : "Servicing";
 }
 
+function highestAmount(result: CalculationResult): number {
+  return Math.max(...result.lenders.map((lender) => lender.maximumBorrowing), 0);
+}
+
+function winnerLabel(result: CalculationResult): string {
+  const winners = result.lenders
+    .filter((lender) => result.bestLenderIds.includes(lender.lenderId))
+    .map((lender) => lender.lenderName);
+
+  if (winners.length === 0) {
+    return "No lender can offer a loan";
+  }
+
+  if (winners.length === 1) {
+    return `Highest: ${winners[0]}`;
+  }
+
+  return `Highest: ${winners.slice(0, -1).join(", ")} & ${winners.at(-1)}`;
+}
+
+function BreakdownRow({
+  label,
+  value,
+  hint,
+  emphasize = false,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  emphasize?: boolean;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 text-sm">
+      <div>
+        <p className={emphasize ? "font-medium text-navy" : "text-muted"}>{label}</p>
+        {hint ? <p className="text-xs text-muted">{hint}</p> : null}
+      </div>
+      <p
+        className={`shrink-0 text-right font-medium ${
+          emphasize ? "text-teal" : "text-ink"
+        }`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
 export function ResultsPanel({ result }: { result: CalculationResult | null }) {
   if (!result) {
     return (
@@ -43,119 +91,110 @@ export function ResultsPanel({ result }: { result: CalculationResult | null }) {
 
   return (
     <section className="space-y-4">
-      <div className="overflow-hidden rounded-[28px] border border-white/70 bg-paper/90 shadow-[0_20px_50px_rgba(12,35,64,0.08)]">
-        <div className="flex flex-col gap-2 border-b border-line px-5 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">
-              Lender comparison
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy">
-              Borrowing power by lender
-            </h2>
-          </div>
-          <p className="text-sm text-muted">
-            Repayments use the product rate, without the assessment buffer.
+      <div className="flex flex-col gap-3 rounded-[28px] border border-white/70 bg-paper/90 px-5 py-5 shadow-[0_20px_50px_rgba(12,35,64,0.08)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+            Maximum borrowing power
+          </p>
+          <p className="mt-1 text-3xl font-semibold tracking-tight text-navy sm:text-4xl">
+            {formatAud(highestAmount(result))}
           </p>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-sand/80 text-xs uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-5 py-3 font-semibold sm:px-6">Lender</th>
-                <th className="px-5 py-3 font-semibold">Max borrowing</th>
-                <th className="px-5 py-3 font-semibold">Monthly repayment</th>
-                <th className="px-5 py-3 font-semibold">Limit applied</th>
-                <th className="px-5 py-3 font-semibold sm:px-6">Product rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.lenders.map((lender) => {
-                const featured = result.bestLenderIds.includes(lender.lenderId);
-
-                return (
-                  <tr
-                    key={lender.lenderId}
-                    className={`border-t border-line ${
-                      featured ? "bg-teal-soft/80" : "bg-white"
-                    }`}
-                  >
-                    <td className="whitespace-nowrap px-5 py-4 font-semibold text-navy sm:px-6">
-                      <span className="inline-flex items-center gap-2">
-                        {lender.lenderName}
-                        {featured ? (
-                          <span className="rounded-full bg-teal px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                            Highest
-                          </span>
-                        ) : null}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 text-base font-semibold text-navy">
-                      {formatAud(lender.maximumBorrowing)}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4">
-                      {formatAudCents(lender.monthlyRepayment)}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4">
-                      {limitLabel(lender)}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 sm:px-6">
-                      {formatPercent(lender.interestRatePercent)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <p className="inline-flex w-fit items-center rounded-full border border-teal/20 bg-teal-soft px-3 py-1.5 text-sm font-medium text-teal">
+          {winnerLabel(result)}
+        </p>
       </div>
 
-      <div className="overflow-hidden rounded-[28px] border border-white/70 bg-white shadow-[0_20px_50px_rgba(12,35,64,0.06)]">
-        <div className="border-b border-line px-5 py-4 sm:px-6">
-          <h3 className="text-lg font-semibold text-navy">Why the numbers differ</h3>
-          <p className="mt-1 text-sm text-muted">
-            Expenses used, monthly surplus, and both limits for each lender.
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-sand/80 text-xs uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-5 py-3 font-semibold sm:px-6">Lender</th>
-                <th className="px-5 py-3 font-semibold">Expenses used</th>
-                <th className="px-5 py-3 font-semibold">Monthly surplus</th>
-                <th className="px-5 py-3 font-semibold">Servicing limit</th>
-                <th className="px-5 py-3 font-semibold">DTI limit</th>
-                <th className="px-5 py-3 font-semibold sm:px-6">Assessment rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.lenders.map((lender) => (
-                <tr key={lender.lenderId} className="border-t border-line">
-                  <td className="whitespace-nowrap px-5 py-4 font-medium text-navy sm:px-6">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">
+        {result.lenders.map((lender) => {
+          const featured = result.bestLenderIds.includes(lender.lenderId);
+          const dtiApplied = lender.limitApplied === "dti";
+
+          return (
+            <article
+              key={lender.lenderId}
+              className={`rounded-[24px] border bg-white p-5 shadow-[0_16px_40px_rgba(12,35,64,0.06)] ${
+                featured ? "border-teal ring-2 ring-teal/15" : "border-line"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-semibold text-navy">
                     {lender.lenderName}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4">
-                    {formatAudCents(lender.livingExpensesUsed)}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4">
-                    {formatAudCents(lender.monthlySurplus)}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4">
-                    {formatAud(Math.floor(lender.servicingLimit))}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4">
-                    {formatAud(lender.dtiLimit)}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4 sm:px-6">
-                    {formatPercent(lender.assessmentRatePercent)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-muted">
+                    Rate {formatPercent(lender.interestRatePercent)} (assessed at{" "}
+                    {formatPercent(lender.assessmentRatePercent)})
+                  </p>
+                </div>
+                {featured ? (
+                  <span className="rounded-full bg-teal px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+                    Best
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="mt-4 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs text-muted">Max borrowing</p>
+                  <p className="mt-1 text-3xl font-semibold tracking-tight text-navy">
+                    {formatAud(lender.maximumBorrowing)}
+                  </p>
+                </div>
+                <span
+                  className={`mt-5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                    dtiApplied
+                      ? "bg-[#fff4d6] text-[#9a6b12]"
+                      : "bg-[#e8f0ff] text-[#2b5ea8]"
+                  }`}
+                >
+                  {limitLabel(lender)}
+                </span>
+              </div>
+
+              <p className="mt-3 text-xs text-muted">Est. monthly repayment</p>
+              <p className="text-base font-semibold text-navy">
+                {formatAudCents(lender.monthlyRepayment)}/mo
+              </p>
+
+              <div className="mt-4 space-y-2.5 border-t border-line pt-4">
+                <BreakdownRow
+                  label="Living expenses used"
+                  hint={`min ${formatAud(lender.minimumLivingExpenses)}`}
+                  value={`${formatAud(lender.livingExpensesUsed)}/mo`}
+                />
+                <BreakdownRow
+                  label="Counted rental income"
+                  value={`${formatAud(lender.countedRentalIncome)}/mo`}
+                />
+                <BreakdownRow
+                  label="Credit card commitment"
+                  value={`-${formatAud(lender.creditCardCommitment)}/mo`}
+                />
+                <BreakdownRow
+                  label="Monthly surplus"
+                  value={formatAudCents(lender.monthlySurplus)}
+                  emphasize
+                />
+                <BreakdownRow
+                  label="Servicing limit"
+                  value={formatAud(Math.floor(lender.servicingLimit))}
+                />
+                <BreakdownRow
+                  label="DTI limit"
+                  value={formatAud(lender.dtiLimit)}
+                />
+              </div>
+            </article>
+          );
+        })}
       </div>
+
+      <p className="px-1 text-xs leading-5 text-muted">
+        Repayments use the product rate, without the assessment buffer. Maximum
+        borrowing is the lower of the servicing and DTI limits, rounded down to
+        the nearest $1,000.
+      </p>
     </section>
   );
 }

@@ -24,9 +24,9 @@ function Field({
   onChange,
 }: FieldProps) {
   return (
-    <label className="block" htmlFor={id}>
+    <label className="block min-w-0" htmlFor={id}>
       <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
-      {hint ? <span className="mb-1.5 block text-xs text-muted">{hint}</span> : null}
+      <span className="mb-1.5 block min-h-4 text-xs text-muted">{hint ?? "\u00a0"}</span>
       <span
         className={`flex items-center rounded-xl border bg-white px-3 shadow-[0_1px_0_rgba(12,35,64,0.03)] transition focus-within:border-teal focus-within:ring-4 focus-within:ring-teal/10 ${
           error ? "border-danger" : "border-line"
@@ -81,7 +81,7 @@ export function ClientForm({
           Enter once, compare every lender
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted">
-          All amounts are in Australian dollars. The NestJS calculator applies each
+          All amounts are in Australian dollars. The smart calculator applies each
           lender&apos;s own rules.
         </p>
       </div>
@@ -89,11 +89,14 @@ export function ClientForm({
       <div className="space-y-6">
         <section>
           <h3 className="mb-3 text-sm font-semibold text-navy">Household</h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <fieldset>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <fieldset className="min-w-0">
               <legend className="mb-1.5 text-sm font-medium text-ink">
                 Applicant type
               </legend>
+              <span className="mb-1.5 block min-h-4 text-xs text-muted">
+                {"\u00a0"}
+              </span>
               <div className="grid grid-cols-2 gap-2">
                 {(["single", "couple"] as const).map((type) => (
                   <button
@@ -124,7 +127,7 @@ export function ClientForm({
 
         <section>
           <h3 className="mb-3 text-sm font-semibold text-navy">Income</h3>
-          <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field
               id="netMonthlyIncome"
               label="Net monthly income"
@@ -162,7 +165,7 @@ export function ClientForm({
           <h3 className="mb-3 text-sm font-semibold text-navy">
             Expenses and commitments
           </h3>
-          <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field
               id="declaredLivingExpenses"
               label="Declared living expenses"

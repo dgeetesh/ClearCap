@@ -46,7 +46,7 @@ export function ChatPanel({
         Broker questions, calculator answers
       </h2>
       <p className="mt-2 text-sm leading-6 text-muted">
-        The assistant calls the NestJS calculator for every number. It will not
+        The assistant calls the smart calculator for every number. It will not
         give personal financial advice.
       </p>
 

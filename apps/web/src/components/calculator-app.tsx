@@ -203,7 +203,7 @@ export function CalculatorApp() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-white/10 bg-navy text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal text-lg font-semibold">
               C
@@ -220,7 +220,7 @@ export function CalculatorApp() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8">
         <section className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">
@@ -259,7 +259,7 @@ export function CalculatorApp() {
           </div>
         ) : null}
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(420px,500px)_minmax(0,1fr)]">
           <div className="space-y-5">
             <ClientForm
               values={values}

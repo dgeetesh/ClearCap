@@ -30,24 +30,24 @@ export function ScenarioPanel({
         Reopen a client later
       </h2>
 
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           value={name}
           onChange={(event) => onNameChange(event.target.value)}
           placeholder="Scenario name"
-          className="h-11 flex-1 rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-teal focus:ring-4 focus:ring-teal/10"
+          className="h-12 min-w-0 flex-1 rounded-2xl border border-line bg-white px-3 text-sm outline-none focus:border-teal focus:ring-4 focus:ring-teal/10"
         />
         <button
           type="button"
           onClick={onSave}
           disabled={saving}
-          className="h-11 rounded-xl bg-navy px-4 text-sm font-semibold text-white disabled:opacity-70"
+          className="flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-teal px-4 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(15,143,130,0.28)] transition hover:bg-[#0d7d72] disabled:cursor-wait disabled:opacity-70"
         >
           {saving ? "Saving…" : activeId ? "Update scenario" : "Save scenario"}
         </button>
       </div>
 
-      <div className="mt-4 space-y-2">
+      <div className="mt-4 max-h-56 space-y-2 overflow-y-auto pr-1">
         {scenarios.length === 0 ? (
           <p className="text-sm text-muted">No saved scenarios yet.</p>
         ) : (
