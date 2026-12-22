@@ -65,6 +65,12 @@ export class ScenariosService {
     });
   }
 
+  async remove(id: string) {
+    await this.findOne(id);
+    await this.prisma.scenario.delete({ where: { id } });
+    return { id };
+  }
+
   private toResponse(scenario: {
     id: string;
     name: string;

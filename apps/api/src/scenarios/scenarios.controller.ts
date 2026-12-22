@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -43,5 +44,10 @@ export class ScenariosController {
   @Post(':id/recalculate')
   recalculate(@Param('id') id: string) {
     return this.scenariosService.recalculate(id);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.scenariosService.remove(id);
   }
 }

@@ -65,6 +65,15 @@ describe('Scenarios API (e2e)', () => {
 
     expect(updated.body.name).toBe('Case 1 edited');
     expect(updated.body.results.lenders[0].maximumBorrowing).toBeGreaterThan(579000);
+
+    await request(app.getHttpServer())
+      .delete(`/scenarios/${created.body.id}`)
+      .expect(200)
+      .expect({ id: created.body.id });
+
+    await request(app.getHttpServer())
+      .get(`/scenarios/${created.body.id}`)
+      .expect(404);
   });
 
   it('rejects a scenario with no name', async () => {

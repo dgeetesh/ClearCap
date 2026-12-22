@@ -83,6 +83,12 @@ export function updateScenario(
   });
 }
 
+export function deleteScenario(id: string) {
+  return request<{ id: string }>(`/scenarios/${id}`, {
+    method: "DELETE",
+  });
+}
+
 export function askAboutScenario(
   message: string,
   scenario: CalculationInput,

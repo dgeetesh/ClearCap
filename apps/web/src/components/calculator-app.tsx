@@ -10,6 +10,7 @@ import {
   ApiError,
   askAboutScenario,
   calculateBorrowingPower,
+  deleteScenario,
   listScenarios,
   saveScenario,
   updateScenario,
@@ -34,6 +35,7 @@ export function CalculatorApp() {
   const [scenarioName, setScenarioName] = useState("");
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatTurn[]>([]);
   const [chatError, setChatError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -169,6 +171,39 @@ export function CalculatorApp() {
     await runCalculation(nextValues);
   }
 
+  function handleNewScenario() {
+    setActiveScenarioId(null);
+    setScenarioName("");
+    setFormError(null);
+  }
+
+  async function handleDelete(scenario: SavedScenario) {
+    const confirmed = window.confirm(`Delete "${scenario.name}"?`);
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingId(scenario.id);
+    setFormError(null);
+
+    try {
+      await deleteScenario(scenario.id);
+      if (activeScenarioId === scenario.id) {
+        setActiveScenarioId(null);
+        setScenarioName("");
+      }
+      await refreshScenarios();
+    } catch (error) {
+      setFormError(
+        error instanceof ApiError
+          ? error.details.join(" ") || error.message
+          : "Could not delete this scenario.",
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   async function handleAsk(message: string) {
     const validation = validateForm(values);
     if (!validation.input || !result) {
@@ -273,9 +308,12 @@ export function CalculatorApp() {
               activeId={activeScenarioId}
               name={scenarioName}
               saving={saving}
+              deletingId={deletingId}
               onNameChange={setScenarioName}
               onSave={() => void handleSave()}
               onOpen={(scenario) => void handleOpen(scenario)}
+              onNew={handleNewScenario}
+              onDelete={(scenario) => void handleDelete(scenario)}
             />
           </div>
           <div className="space-y-5">

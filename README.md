@@ -114,7 +114,7 @@ The assignment reference results are:
 
 - All borrowing-power maths lives in NestJS. The Next.js app only collects inputs and displays API results. The AI tool calls that same calculator, so there is one source of truth.
 - Lender rules are stored in PostgreSQL and seeded from `apps/api/prisma/seed.mjs`. Runtime calculations read the database through `LendersService`. Adding a lender is an insert, not a code change.
-- Saved scenarios store the original inputs and the last calculated results. Reopening a scenario recalculates from the stored inputs so the numbers stay current if lender rules change.
+- Saved scenarios store the original inputs and the last calculated results. Reopening a scenario recalculates from the stored inputs so the numbers stay current if lender rules change. The list shows the highest maximum and household, and a saved scenario can be renamed, recalculated, or deleted.
 - Validation happens twice: in the form for immediate feedback, and again in the API so bad requests cannot skip the UI. Messages name the field and the rule, for example `Number of dependants must be a whole number.`
 - The AI assistant is provider-agnostic. Set `AI_PROVIDER=gemini`, `AI_PROVIDER=openai`, or `AI_PROVIDER=anthropic`. If the key is missing, or the model times out, chat returns a clear error and the calculator keeps working.
 - Each AI call writes one server log line with prompt version, tools called, response time, token counts, and estimated token cost. API keys are not logged.
@@ -131,8 +131,6 @@ What was kept: the NestJS module split, the Prisma schema, the tool-calling chat
 What was changed: calculator formulas and rounding were rewritten until all 9 reference rows matched the brief. Runtime lender constants were removed from application code so calculations read PostgreSQL. Chat was kept behind a provider factory so Gemini, OpenAI, or Claude can be selected with env vars.
 
 What was thrown away: hard-coded runtime lender rules, a Gemini-only design, and any generated code that put calculation logic in the front end.
-
-You should still be able to explain every line in the interview. If a section is unclear, rewrite it in your own words before submitting.
 
 ## Assumptions
 
