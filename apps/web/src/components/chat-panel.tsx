@@ -6,6 +6,7 @@ import type { ChatTurn } from "@/lib/types";
 const SUGGESTIONS = [
   "Why can this client borrow more from Lender C?",
   "What if they paid off the car loan?",
+  "How much would the limit change if the credit card limit dropped to $5,000?",
   "Which input is holding this client back the most?",
 ];
 

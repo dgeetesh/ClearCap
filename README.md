@@ -28,7 +28,7 @@ The API reads `DATABASE_URL` from `apps/api/.env`. The default local value point
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/clearcap
 ```
 
-The calculator works without an AI key. Chat needs either `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in `apps/api/.env`. Keep those keys on the server. Do not put them in the Next.js app.
+The calculator works without an AI key. Chat needs one provider key in `apps/api/.env`: `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`. Set `AI_PROVIDER` to `gemini`, `openai`, or `anthropic`. Keep those keys on the server. Do not put them in the Next.js app.
 
 To run the API in Docker as well:
 
@@ -56,7 +56,7 @@ This runs:
 - Lender rules are stored in PostgreSQL and seeded from `apps/api/prisma/seed.mjs`. Runtime calculations read the database through `LendersService`. Adding a lender is an insert, not a code change.
 - Saved scenarios store the original inputs and the last calculated results. Reopening a scenario recalculates from the stored inputs so the numbers stay current if lender rules change.
 - Validation happens twice: in the form for immediate feedback, and again in the API so bad requests cannot skip the UI.
-- The AI assistant is provider-agnostic. Set `AI_PROVIDER=openai` or `AI_PROVIDER=anthropic`. If the key is missing, or the model times out, chat returns a clear error and the calculator keeps working.
+- The AI assistant is provider-agnostic. Set `AI_PROVIDER=gemini`, `AI_PROVIDER=openai`, or `AI_PROVIDER=anthropic`. Optional model overrides are `GEMINI_MODEL`, `OPENAI_MODEL`, and `ANTHROPIC_MODEL`. If the key is missing, or the model times out, chat returns a clear error and the calculator keeps working.
 - The UI follows a broker workspace pattern: one client form, then a side-by-side lender comparison, saved scenarios, and a scenario chat. It is original branding, inspired by Quickli's one-input, many-lenders layout.
 - Vitest is used because the NestJS app is ESM. The brief allows Jest or Vitest.
 
@@ -64,21 +64,19 @@ This runs:
 
 Cursor was used to scaffold the monorepo, draft the calculator, write tests, build the UI, and add Prisma, scenarios, Docker, and the chat tool loop. The formulas, reference cases, validation rules, and README assumptions were checked against the assignment brief. Any generated code that did not match the required stack or the reference results was changed or removed.
 
-You should still be able to explain every line in the interview. If a section is unclear, rewrite it in your own words before submitting.
-
 ## Assumptions
 
 - Loan term defaults to 30 years and must be a whole number from 1 to 40.
 - If servicing and DTI limits are equal, the result is labelled Servicing.
 - If monthly surplus is zero or negative, maximum borrowing is `$0`.
 - If existing balances exceed `gross annual income × max DTI`, the DTI limit is treated as `$0`.
-- The AI assistant uses Claude or OpenAI with tool calling. Gemini is not used.
+- The AI assistant uses tool calling. The brief prefers Claude or OpenAI. Gemini is also wired in because it offers a free API key, and the provider can be switched with `AI_PROVIDER`.
 - Chat answers must show the calculator numbers behind the explanation.
 
 ## Known gaps and next steps
 
 - Live URLs: frontend `https://clear-cap.vercel.app`, API `https://clearcap-0vt5.onrender.com`.
-- Chat still needs a valid OpenAI key on the API host. The current local `OPENAI_API_KEY` is not accepted by OpenAI.
+- Chat needs a working provider key on the API host. Gemini is the free option: create a key at https://aistudio.google.com/apikey, set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`, then restart the API. OpenAI still needs prepaid API credit.
 - A 5-minute demo video is still to record.
 
 ## Reference checks

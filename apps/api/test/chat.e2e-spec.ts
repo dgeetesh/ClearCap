@@ -23,10 +23,16 @@ describe('Chat API (e2e)', () => {
   let app: INestApplication<App>;
   const originalOpenAi = process.env.OPENAI_API_KEY;
   const originalAnthropic = process.env.ANTHROPIC_API_KEY;
+  const originalGemini = process.env.GEMINI_API_KEY;
+  const originalGoogle = process.env.GOOGLE_API_KEY;
+  const originalProvider = process.env.AI_PROVIDER;
 
   beforeEach(async () => {
     delete process.env.OPENAI_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GOOGLE_API_KEY;
+    delete process.env.AI_PROVIDER;
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -38,8 +44,11 @@ describe('Chat API (e2e)', () => {
   });
 
   afterEach(async () => {
-    process.env.OPENAI_API_KEY = originalOpenAi;
-    process.env.ANTHROPIC_API_KEY = originalAnthropic;
+    restoreEnv('OPENAI_API_KEY', originalOpenAi);
+    restoreEnv('ANTHROPIC_API_KEY', originalAnthropic);
+    restoreEnv('GEMINI_API_KEY', originalGemini);
+    restoreEnv('GOOGLE_API_KEY', originalGoogle);
+    restoreEnv('AI_PROVIDER', originalProvider);
     await app.close();
   });
 
@@ -60,3 +69,12 @@ describe('Chat API (e2e)', () => {
       .expect(200);
   });
 });
+
+function restoreEnv(name: string, value: string | undefined) {
+  if (value === undefined) {
+    delete process.env[name];
+    return;
+  }
+
+  process.env[name] = value;
+}

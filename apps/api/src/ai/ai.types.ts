@@ -14,6 +14,7 @@ export type ToolCall = {
 export type ModelTurn = {
   text: string;
   toolCalls: ToolCall[];
+  continuation?: unknown;
 };
 
 export type ToolDefinition = {
@@ -35,5 +36,6 @@ export interface AiProvider {
     messages: ChatMessage[];
     tools: ToolDefinition[];
     toolResults?: ToolResult[];
+    continuation?: unknown;
   }): Promise<ModelTurn>;
 }

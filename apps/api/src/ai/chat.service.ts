@@ -52,16 +52,6 @@ export class ChatService {
       );
     }
 
-    const openAiKey = process.env.OPENAI_API_KEY ?? '';
-    if (
-      (process.env.AI_PROVIDER ?? 'openai').toLowerCase() === 'openai' &&
-      openAiKey.startsWith('sk-ant-')
-    ) {
-      throw new ServiceUnavailableException(
-        'OPENAI_API_KEY looks like an Anthropic key. Paste an OpenAI key, or set AI_PROVIDER=anthropic. The calculator still works.',
-      );
-    }
-
     const baseline = await this.calculationsService.calculate(request.scenario);
     const provider = this.providerFactory.getProvider();
     const messages = [
@@ -117,6 +107,7 @@ export class ChatService {
           messages,
           tools: [CALCULATE_TOOL],
           toolResults,
+          continuation: first.continuation,
         }),
         20000,
       );

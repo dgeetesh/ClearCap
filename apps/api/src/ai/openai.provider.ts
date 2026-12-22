@@ -19,6 +19,7 @@ export class OpenAiProvider implements AiProvider {
     messages: ChatMessage[];
     tools: ToolDefinition[];
     toolResults?: ToolResult[];
+    continuation?: unknown;
   }): Promise<ModelTurn> {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {

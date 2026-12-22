@@ -1,48 +1,84 @@
 import { Injectable } from '@nestjs/common';
 import { AnthropicProvider } from './anthropic.provider.js';
 import type { AiProvider } from './ai.types.js';
+import { GeminiProvider, geminiApiKey } from './gemini.provider.js';
 import { OpenAiProvider } from './openai.provider.js';
+
+export type AiProviderName = 'openai' | 'anthropic' | 'gemini';
+
+const PROVIDER_ALIASES: Record<string, AiProviderName> = {
+  openai: 'openai',
+  anthropic: 'anthropic',
+  claude: 'anthropic',
+  gemini: 'gemini',
+  google: 'gemini',
+};
 
 @Injectable()
 export class AiProviderFactory {
   constructor(
     private readonly openAiProvider: OpenAiProvider,
     private readonly anthropicProvider: AnthropicProvider,
+    private readonly geminiProvider: GeminiProvider,
   ) {}
 
   getProvider(): AiProvider {
-    const requested = (process.env.AI_PROVIDER ?? '').toLowerCase();
-
-    if (requested === 'anthropic' || requested === 'claude') {
-      return this.anthropicProvider;
+    const name = this.resolveName();
+    if (!this.hasKey(name)) {
+      throw new Error(`No API key is set for the ${name} provider`);
     }
 
-    if (requested === 'openai') {
-      return this.openAiProvider;
-    }
+    return this.providers()[name];
+  }
 
-    if (process.env.ANTHROPIC_API_KEY) {
-      return this.anthropicProvider;
+  isConfigured(): boolean {
+    try {
+      return this.hasKey(this.resolveName());
+    } catch {
+      return false;
+    }
+  }
+
+  private resolveName(): AiProviderName {
+    const requested = (process.env.AI_PROVIDER ?? '').trim().toLowerCase();
+    if (requested) {
+      const name = PROVIDER_ALIASES[requested];
+      if (!name) {
+        throw new Error(
+          'AI_PROVIDER must be openai, anthropic, claude, gemini, or google',
+        );
+      }
+      return name;
     }
 
     if (process.env.OPENAI_API_KEY) {
-      return this.openAiProvider;
+      return 'openai';
+    }
+    if (process.env.ANTHROPIC_API_KEY) {
+      return 'anthropic';
+    }
+    if (geminiApiKey()) {
+      return 'gemini';
     }
 
     throw new Error('No AI provider is configured');
   }
 
-  isConfigured(): boolean {
-    const requested = (process.env.AI_PROVIDER ?? '').toLowerCase();
-
-    if (requested === 'anthropic' || requested === 'claude') {
-      return Boolean(process.env.ANTHROPIC_API_KEY);
-    }
-
-    if (requested === 'openai') {
+  private hasKey(name: AiProviderName): boolean {
+    if (name === 'openai') {
       return Boolean(process.env.OPENAI_API_KEY);
     }
+    if (name === 'anthropic') {
+      return Boolean(process.env.ANTHROPIC_API_KEY);
+    }
+    return Boolean(geminiApiKey());
+  }
 
-    return Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY);
+  private providers(): Record<AiProviderName, AiProvider> {
+    return {
+      openai: this.openAiProvider,
+      anthropic: this.anthropicProvider,
+      gemini: this.geminiProvider,
+    };
   }
 }

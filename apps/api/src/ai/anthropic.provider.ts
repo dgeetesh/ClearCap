@@ -23,6 +23,7 @@ export class AnthropicProvider implements AiProvider {
     messages: ChatMessage[];
     tools: ToolDefinition[];
     toolResults?: ToolResult[];
+    continuation?: unknown;
   }): Promise<ModelTurn> {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
