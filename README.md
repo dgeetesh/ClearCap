@@ -311,7 +311,6 @@ Lender rules can still be changed in the database. The runtime calculator will p
 ## 12. Known gaps and next steps
 
 - The remaining stretch goals are the 10-question evaluation set and the lender admin screen.
-- The 5-minute demo video is still to record.
 - Render free hosting can cold-start for up to 2 minutes. A paid instance would make the first live request faster.
 - With more time I would add broker accounts, lender-rule versioning, and a larger AI evaluation set.
 
