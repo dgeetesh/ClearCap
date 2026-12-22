@@ -1,0 +1,62 @@
+import 'dotenv/config';
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import { StandardSchemaValidationPipe } from '@nestjs/common';
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { AppModule } from './../src/app.module.js';
+
+const validCase1 = {
+  applicantType: 'single',
+  dependants: 0,
+  netMonthlyIncome: 7500,
+  grossAnnualIncome: 130000,
+  rentalIncomeMonthly: 0,
+  declaredLivingExpenses: 2200,
+  existingLoanRepayments: 0,
+  existingLoanBalances: 0,
+  creditCardLimits: 10000,
+  loanTermYears: 30,
+};
+
+describe('Chat API (e2e)', () => {
+  let app: INestApplication<App>;
+  const originalOpenAi = process.env.OPENAI_API_KEY;
+  const originalAnthropic = process.env.ANTHROPIC_API_KEY;
+
+  beforeEach(async () => {
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
+    await app.init();
+  });
+
+  afterEach(async () => {
+    process.env.OPENAI_API_KEY = originalOpenAi;
+    process.env.ANTHROPIC_API_KEY = originalAnthropic;
+    await app.close();
+  });
+
+  it('keeps the calculator available when the AI key is missing', async () => {
+    const chat = await request(app.getHttpServer())
+      .post('/chat')
+      .send({
+        message: 'Why can this client borrow more from Lender C?',
+        scenario: validCase1,
+      })
+      .expect(503);
+
+    expect(String(chat.body.message)).toContain('calculator still works');
+
+    await request(app.getHttpServer())
+      .post('/calculations')
+      .send(validCase1)
+      .expect(200);
+  });
+});

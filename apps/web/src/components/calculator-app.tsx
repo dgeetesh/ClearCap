@@ -1,79 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ChatPanel } from "@/components/chat-panel";
 import { ClientForm } from "@/components/client-form";
 import { ResultsPanel } from "@/components/results-panel";
-import { ApiError, calculateBorrowingPower } from "@/lib/api";
-import { parseFormNumber } from "@/lib/format";
+import { ScenarioPanel } from "@/components/scenario-panel";
+import {
+  ApiError,
+  askAboutScenario,
+  calculateBorrowingPower,
+  listScenarios,
+  saveScenario,
+  updateScenario,
+} from "@/lib/api";
+import { formFromInputs, validateForm } from "@/lib/form";
 import { EMPTY_FORM, SAMPLE_CASES } from "@/lib/sample-cases";
-import type { CalculationInput, CalculationResult, FormState } from "@/lib/types";
-
-const MONEY_FIELDS: { key: keyof FormState; label: string }[] = [
-  { key: "netMonthlyIncome", label: "Net monthly income" },
-  { key: "grossAnnualIncome", label: "Gross annual income" },
-  { key: "rentalIncomeMonthly", label: "Rental income" },
-  { key: "declaredLivingExpenses", label: "Declared living expenses" },
-  { key: "existingLoanRepayments", label: "Existing loan repayments" },
-  { key: "existingLoanBalances", label: "Existing loan balances" },
-  { key: "creditCardLimits", label: "Total credit card limits" },
-];
-
-function validateForm(values: FormState): {
-  errors: Partial<Record<keyof FormState, string>>;
-  input?: CalculationInput;
-} {
-  const errors: Partial<Record<keyof FormState, string>> = {};
-
-  const dependants = parseFormNumber(values.dependants);
-  if (dependants === null) {
-    errors.dependants = "Number of dependants is required.";
-  } else if (!Number.isInteger(dependants)) {
-    errors.dependants = "Number of dependants must be a whole number.";
-  } else if (dependants < 0) {
-    errors.dependants = "Number of dependants cannot be negative.";
-  }
-
-  const loanTermYears = parseFormNumber(values.loanTermYears);
-  if (loanTermYears === null) {
-    errors.loanTermYears = "Loan term is required.";
-  } else if (!Number.isInteger(loanTermYears)) {
-    errors.loanTermYears = "Loan term must be a whole number of years.";
-  } else if (loanTermYears < 1 || loanTermYears > 40) {
-    errors.loanTermYears = "Loan term must be between 1 and 40 years.";
-  }
-
-  const money: Partial<CalculationInput> = {};
-  for (const field of MONEY_FIELDS) {
-    const parsed = parseFormNumber(values[field.key]);
-    if (parsed === null) {
-      errors[field.key] = `${field.label} is required.`;
-    } else if (parsed < 0) {
-      errors[field.key] = `${field.label} cannot be negative.`;
-    } else {
-      money[field.key as keyof CalculationInput] = parsed as never;
-    }
-  }
-
-  if (Object.keys(errors).length > 0) {
-    return { errors };
-  }
-
-  return {
-    errors,
-    input: {
-      applicantType: values.applicantType,
-      dependants: dependants as number,
-      netMonthlyIncome: money.netMonthlyIncome as number,
-      grossAnnualIncome: money.grossAnnualIncome as number,
-      rentalIncomeMonthly: money.rentalIncomeMonthly as number,
-      declaredLivingExpenses: money.declaredLivingExpenses as number,
-      existingLoanRepayments: money.existingLoanRepayments as number,
-      existingLoanBalances: money.existingLoanBalances as number,
-      creditCardLimits: money.creditCardLimits as number,
-      loanTermYears: loanTermYears as number,
-    },
-  };
-}
+import type {
+  CalculationResult,
+  ChatTurn,
+  FormState,
+  SavedScenario,
+} from "@/lib/types";
 
 export function CalculatorApp() {
   const [values, setValues] = useState<FormState>(EMPTY_FORM);
@@ -82,6 +29,13 @@ export function CalculatorApp() {
   const [result, setResult] = useState<CalculationResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [activeCase, setActiveCase] = useState<string | null>(null);
+  const [scenarios, setScenarios] = useState<SavedScenario[]>([]);
+  const [scenarioName, setScenarioName] = useState("");
+  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatTurn[]>([]);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   const summary = useMemo(() => {
     if (!result) {
@@ -101,6 +55,18 @@ export function CalculatorApp() {
     } the highest borrowing power.`;
   }, [result]);
 
+  useEffect(() => {
+    void refreshScenarios();
+  }, []);
+
+  async function refreshScenarios() {
+    try {
+      setScenarios(await listScenarios());
+    } catch {
+      setScenarios([]);
+    }
+  }
+
   function updateField(field: keyof FormState, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
@@ -115,7 +81,7 @@ export function CalculatorApp() {
     if (!validation.input) {
       setFormError("Please fix the highlighted fields before calculating.");
       setResult(null);
-      return;
+      return null;
     }
 
     setSubmitting(true);
@@ -124,6 +90,9 @@ export function CalculatorApp() {
     try {
       const nextResult = await calculateBorrowingPower(validation.input);
       setResult(nextResult);
+      setChatMessages([]);
+      setChatError(null);
+      return validation.input;
     } catch (error) {
       setResult(null);
       if (error instanceof ApiError) {
@@ -131,6 +100,7 @@ export function CalculatorApp() {
       } else {
         setFormError("Something went wrong while calculating this scenario.");
       }
+      return null;
     } finally {
       setSubmitting(false);
     }
@@ -144,8 +114,90 @@ export function CalculatorApp() {
 
     setValues(sample.values);
     setActiveCase(caseId);
+    setActiveScenarioId(null);
+    setScenarioName(sample.label);
     setErrors({});
     await runCalculation(sample.values);
+  }
+
+  async function handleSave() {
+    const validation = validateForm(values);
+    setErrors(validation.errors);
+
+    if (!validation.input) {
+      setFormError("Calculate a valid scenario before saving.");
+      return;
+    }
+
+    if (!scenarioName.trim()) {
+      setFormError("Give this scenario a name before saving.");
+      return;
+    }
+
+    setSaving(true);
+    setFormError(null);
+
+    try {
+      const saved = activeScenarioId
+        ? await updateScenario(activeScenarioId, scenarioName.trim(), validation.input)
+        : await saveScenario(scenarioName.trim(), validation.input);
+      setActiveScenarioId(saved.id);
+      setResult(saved.results);
+      await refreshScenarios();
+    } catch (error) {
+      setFormError(
+        error instanceof ApiError
+          ? error.details.join(" ") || error.message
+          : "Could not save this scenario.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleOpen(scenario: SavedScenario) {
+    const nextValues = formFromInputs(scenario.inputs);
+    setValues(nextValues);
+    setScenarioName(scenario.name);
+    setActiveScenarioId(scenario.id);
+    setActiveCase(null);
+    setErrors({});
+    setResult(scenario.results);
+    setChatMessages([]);
+    setChatError(null);
+    await runCalculation(nextValues);
+  }
+
+  async function handleAsk(message: string) {
+    const validation = validateForm(values);
+    if (!validation.input || !result) {
+      setChatError("Calculate a scenario before asking a question.");
+      return;
+    }
+
+    setAsking(true);
+    setChatError(null);
+    setChatMessages((current) => [...current, { role: "user", content: message }]);
+
+    try {
+      const response = await askAboutScenario(
+        message,
+        validation.input,
+        chatMessages,
+      );
+      setChatMessages((current) => [
+        ...current,
+        { role: "assistant", content: response.answer },
+      ]);
+    } catch (error) {
+      setChatError(
+        error instanceof ApiError
+          ? error.details.join(" ") || error.message
+          : "The AI assistant is unavailable right now. The calculator still works.",
+      );
+    } finally {
+      setAsking(false);
+    }
   }
 
   return (
@@ -208,14 +260,34 @@ export function CalculatorApp() {
         ) : null}
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
-          <ClientForm
-            values={values}
-            errors={errors}
-            submitting={submitting}
-            onChange={updateField}
-            onSubmit={() => void runCalculation()}
-          />
-          <ResultsPanel result={result} />
+          <div className="space-y-5">
+            <ClientForm
+              values={values}
+              errors={errors}
+              submitting={submitting}
+              onChange={updateField}
+              onSubmit={() => void runCalculation()}
+            />
+            <ScenarioPanel
+              scenarios={scenarios}
+              activeId={activeScenarioId}
+              name={scenarioName}
+              saving={saving}
+              onNameChange={setScenarioName}
+              onSave={() => void handleSave()}
+              onOpen={(scenario) => void handleOpen(scenario)}
+            />
+          </div>
+          <div className="space-y-5">
+            <ResultsPanel result={result} />
+            <ChatPanel
+              disabled={!result}
+              messages={chatMessages}
+              sending={asking}
+              error={chatError}
+              onSend={(message) => void handleAsk(message)}
+            />
+          </div>
         </div>
       </main>
     </div>

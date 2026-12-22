@@ -7,7 +7,7 @@ import type { CalculationInput } from './calculations.schema.js';
 export class CalculationsService {
   constructor(private readonly lendersService: LendersService) {}
 
-  calculate(input: CalculationInput) {
-    return calculateBorrowingPower(input, this.lendersService.findAll());
+  async calculate(input: CalculationInput) {
+    return calculateBorrowingPower(input, await this.lendersService.findAll());
   }
 }

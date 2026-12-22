@@ -1,10 +1,9 @@
 import type { LenderRules } from './lender.types.js';
 
 /**
- * Temporary in-memory lender rules so the calculator can run before Prisma is
- * added. The assignment requires these rules to live in PostgreSQL, so a new
- * lender can be added without a code change. The calculator already reads
- * rules through LendersService, so that swap does not change the maths.
+ * Seed values for the three made-up lenders. Runtime calculations read these
+ * rules from PostgreSQL through LendersService, so a new lender can be added
+ * by inserting another row.
  */
 export const LENDER_RULES: LenderRules[] = [
   {

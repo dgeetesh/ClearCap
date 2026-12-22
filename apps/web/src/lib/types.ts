@@ -49,3 +49,22 @@ export type FormState = {
   creditCardLimits: string;
   loanTermYears: string;
 };
+
+export type SavedScenario = {
+  id: string;
+  name: string;
+  inputs: CalculationInput;
+  results: CalculationResult;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ChatTurn = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type ChatResponse = {
+  answer: string;
+  toolCalls: { name: string; result: unknown }[];
+};

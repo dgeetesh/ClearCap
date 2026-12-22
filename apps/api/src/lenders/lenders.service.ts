@@ -1,10 +1,27 @@
 import { Injectable } from '@nestjs/common';
-import { LENDER_RULES } from './lenders.data.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import type { LenderRules } from './lender.types.js';
 
 @Injectable()
 export class LendersService {
-  findAll(): LenderRules[] {
-    return LENDER_RULES;
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAll(): Promise<LenderRules[]> {
+    const lenders = await this.prisma.lender.findMany({
+      orderBy: { name: 'asc' },
+    });
+
+    return lenders.map((lender) => ({
+      id: lender.id,
+      name: lender.name,
+      interestRatePercent: lender.interestRatePercent,
+      assessmentBufferPercent: lender.assessmentBufferPercent,
+      rentalIncomeShare: lender.rentalIncomeShare,
+      creditCardCommitmentRate: lender.creditCardCommitmentRate,
+      minLivingExpensesSingle: lender.minLivingExpensesSingle,
+      minLivingExpensesCouple: lender.minLivingExpensesCouple,
+      extraMinPerDependant: lender.extraMinPerDependant,
+      maxDebtToIncome: lender.maxDebtToIncome,
+    }));
   }
 }

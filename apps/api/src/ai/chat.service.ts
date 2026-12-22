@@ -1,0 +1,179 @@
+import {
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { CalculationsService } from '../calculations/calculations.service.js';
+import { calculationInputSchema } from '../calculations/calculations.schema.js';
+import { AiProviderFactory } from './ai.provider.factory.js';
+import type { ChatRequest } from './chat.schema.js';
+import type { ToolDefinition } from './ai.types.js';
+
+const SYSTEM_PROMPT = `You are ClearCap's broker assistant.
+Answer only questions about the current borrowing-power scenario.
+You must not do arithmetic yourself. Every number in your answer must come from the calculate_borrowing_power tool.
+If the user asks for personal financial advice, such as whether a client should buy a property, politely decline and explain that you can only compare lender results and run what-if calculations.
+If the question is unrelated to this scenario, politely decline and explain what you can help with.
+Always show the numbers behind the answer, for example "Lender C: $935,000 (DTI limit)".
+Keep answers short and practical.`;
+
+const CALCULATE_TOOL: ToolDefinition = {
+  name: 'calculate_borrowing_power',
+  description:
+    'Calculate borrowing power for the current scenario. Pass only the inputs that change. Omit unchanged fields.',
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      applicantType: { type: 'string', enum: ['single', 'couple'] },
+      dependants: { type: 'integer', minimum: 0 },
+      netMonthlyIncome: { type: 'number', minimum: 0 },
+      grossAnnualIncome: { type: 'number', minimum: 0 },
+      rentalIncomeMonthly: { type: 'number', minimum: 0 },
+      declaredLivingExpenses: { type: 'number', minimum: 0 },
+      existingLoanRepayments: { type: 'number', minimum: 0 },
+      existingLoanBalances: { type: 'number', minimum: 0 },
+      creditCardLimits: { type: 'number', minimum: 0 },
+      loanTermYears: { type: 'integer', minimum: 1, maximum: 40 },
+    },
+  },
+};
+
+@Injectable()
+export class ChatService {
+  constructor(
+    private readonly calculationsService: CalculationsService,
+    private readonly providerFactory: AiProviderFactory,
+  ) {}
+
+  async ask(request: ChatRequest) {
+    if (!this.providerFactory.isConfigured()) {
+      throw new ServiceUnavailableException(
+        'The AI assistant is not configured. The calculator still works.',
+      );
+    }
+
+    const baseline = await this.calculationsService.calculate(request.scenario);
+    const provider = this.providerFactory.getProvider();
+    const messages = [
+      ...request.history,
+      {
+        role: 'user' as const,
+        content: `Current scenario: ${JSON.stringify(request.scenario)}\nQuestion: ${request.message}`,
+      },
+    ];
+
+    try {
+      const first = await withTimeout(
+        provider.complete({
+          system: SYSTEM_PROMPT,
+          messages,
+          tools: [CALCULATE_TOOL],
+        }),
+        20000,
+      );
+
+      if (first.toolCalls.length === 0) {
+        return {
+          answer:
+            first.text ||
+            'I can compare lender results and run what-if calculations for this scenario.',
+          toolCalls: [],
+          baseline,
+        };
+      }
+
+      const toolResults = [];
+      for (const call of first.toolCalls) {
+        if (call.name !== 'calculate_borrowing_power') {
+          continue;
+        }
+
+        const merged = calculationInputSchema.parse({
+          ...request.scenario,
+          ...call.arguments,
+        });
+        const result = await this.calculationsService.calculate(merged);
+        toolResults.push({
+          id: call.id,
+          name: call.name,
+          arguments: call.arguments,
+          result: summarise(result),
+        });
+      }
+
+      const second = await withTimeout(
+        provider.complete({
+          system: SYSTEM_PROMPT,
+          messages,
+          tools: [CALCULATE_TOOL],
+          toolResults,
+        }),
+        20000,
+      );
+
+      return {
+        answer: second.text || formatFallback(toolResults),
+        toolCalls: toolResults.map((item) => ({
+          name: item.name,
+          result: item.result,
+        })),
+        baseline,
+      };
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) {
+        throw error;
+      }
+
+      throw new ServiceUnavailableException(
+        'The AI assistant is unavailable right now. The calculator still works.',
+      );
+    }
+  }
+}
+
+function summarise(result: Awaited<ReturnType<CalculationsService['calculate']>>) {
+  return {
+    lenders: result.lenders.map((lender) => ({
+      lender: lender.lenderName,
+      maximumBorrowing: lender.maximumBorrowing,
+      monthlyRepayment: lender.monthlyRepayment,
+      limitApplied: lender.limitApplied,
+      monthlySurplus: Number(lender.monthlySurplus.toFixed(2)),
+      livingExpensesUsed: lender.livingExpensesUsed,
+      servicingLimit: Math.floor(lender.servicingLimit),
+      dtiLimit: lender.dtiLimit,
+    })),
+    bestLenderIds: result.bestLenderIds,
+  };
+}
+
+function formatFallback(
+  toolResults: { result: ReturnType<typeof summarise> }[],
+) {
+  const latest = toolResults.at(-1)?.result;
+  if (!latest) {
+    return 'I recalculated the scenario, but could not draft a full explanation.';
+  }
+
+  return latest.lenders
+    .map(
+      (lender) =>
+        `${lender.lender}: $${lender.maximumBorrowing.toLocaleString('en-AU')} (${lender.limitApplied} limit)`,
+    )
+    .join('. ');
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('AI request timed out')), ms);
+  });
+
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+  }
+}
