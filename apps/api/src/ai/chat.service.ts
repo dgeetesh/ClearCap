@@ -16,6 +16,7 @@ You must not do arithmetic yourself. Every number in your answer must come from 
 If the user asks for personal financial advice, such as whether a client should buy a property, politely decline and explain that you can only compare lender results and run what-if calculations.
 If the question is unrelated to this scenario, politely decline and explain what you can help with.
 Always show the numbers behind the answer, for example "Lender C: $935,000 (DTI limit)".
+Use the current scenario limits when you describe a lender. Do not say a lender switches to servicing or DTI unless the tool result shows a different limitApplied from the current scenario.
 Keep answers short and practical.`;
 
 const CALCULATE_TOOL: ToolDefinition = {
@@ -27,14 +28,14 @@ const CALCULATE_TOOL: ToolDefinition = {
     additionalProperties: false,
     properties: {
       applicantType: { type: 'string', enum: ['single', 'couple'] },
-      dependants: { type: 'integer', minimum: 0 },
-      netMonthlyIncome: { type: 'number', minimum: 0 },
-      grossAnnualIncome: { type: 'number', minimum: 0 },
-      rentalIncomeMonthly: { type: 'number', minimum: 0 },
-      declaredLivingExpenses: { type: 'number', minimum: 0 },
-      existingLoanRepayments: { type: 'number', minimum: 0 },
-      existingLoanBalances: { type: 'number', minimum: 0 },
-      creditCardLimits: { type: 'number', minimum: 0 },
+      dependants: { type: 'integer', minimum: 0, maximum: 20 },
+      netMonthlyIncome: { type: 'number', minimum: 0, maximum: 50000000 },
+      grossAnnualIncome: { type: 'number', minimum: 0, maximum: 50000000 },
+      rentalIncomeMonthly: { type: 'number', minimum: 0, maximum: 50000000 },
+      declaredLivingExpenses: { type: 'number', minimum: 0, maximum: 50000000 },
+      existingLoanRepayments: { type: 'number', minimum: 0, maximum: 50000000 },
+      existingLoanBalances: { type: 'number', minimum: 0, maximum: 50000000 },
+      creditCardLimits: { type: 'number', minimum: 0, maximum: 50000000 },
       loanTermYears: { type: 'integer', minimum: 1, maximum: 40 },
     },
   },
@@ -62,7 +63,9 @@ export class ChatService {
       ...request.history,
       {
         role: 'user' as const,
-        content: `Current scenario: ${JSON.stringify(request.scenario)}\nQuestion: ${request.message}`,
+        content: `Current scenario: ${JSON.stringify(request.scenario)}\nCurrent limits: ${baseline.lenders
+          .map((lender) => `${lender.lenderName}=${lender.limitApplied}`)
+          .join(', ')}\nCall calculate_borrowing_power before quoting any amount.\nQuestion: ${request.message}`,
       },
     ];
 
@@ -187,6 +190,7 @@ function summarise(result: Awaited<ReturnType<CalculationsService['calculate']>>
       monthlyRepayment: lender.monthlyRepayment,
       limitApplied: lender.limitApplied,
       monthlySurplus: Number(lender.monthlySurplus.toFixed(2)),
+      surplusIsZeroOrNegative: lender.surplusIsZeroOrNegative,
       livingExpensesUsed: lender.livingExpensesUsed,
       servicingLimit: Math.floor(lender.servicingLimit),
       dtiLimit: lender.dtiLimit,

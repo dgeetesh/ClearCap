@@ -66,6 +66,7 @@ export class OpenAiProvider implements AiProvider {
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL ?? 'gpt-4o-mini',
         temperature: 0.2,
+        max_tokens: 500,
         messages,
         tools: input.tools.map((tool) => ({
           type: 'function',

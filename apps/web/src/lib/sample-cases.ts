@@ -1,18 +1,5 @@
 import type { FormState } from "./types";
 
-export const EMPTY_FORM: FormState = {
-  applicantType: "single",
-  dependants: "0",
-  netMonthlyIncome: "",
-  grossAnnualIncome: "",
-  rentalIncomeMonthly: "0",
-  declaredLivingExpenses: "",
-  existingLoanRepayments: "0",
-  existingLoanBalances: "0",
-  creditCardLimits: "0",
-  loanTermYears: "30",
-};
-
 export const SAMPLE_CASES: { id: string; label: string; hint: string; values: FormState }[] = [
   {
     id: "case-1",

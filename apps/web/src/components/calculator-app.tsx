@@ -16,7 +16,7 @@ import {
   updateScenario,
 } from "@/lib/api";
 import { formFromInputs, validateForm } from "@/lib/form";
-import { EMPTY_FORM, SAMPLE_CASES } from "@/lib/sample-cases";
+import { SAMPLE_CASES } from "@/lib/sample-cases";
 import type {
   CalculationResult,
   ChatTurn,
@@ -24,15 +24,17 @@ import type {
   SavedScenario,
 } from "@/lib/types";
 
+const DEFAULT_CASE = SAMPLE_CASES[0];
+
 export function CalculatorApp() {
-  const [values, setValues] = useState<FormState>(EMPTY_FORM);
+  const [values, setValues] = useState<FormState>(DEFAULT_CASE.values);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [result, setResult] = useState<CalculationResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [activeCase, setActiveCase] = useState<string | null>(null);
+  const [activeCase, setActiveCase] = useState<string | null>(DEFAULT_CASE.id);
   const [scenarios, setScenarios] = useState<SavedScenario[]>([]);
-  const [scenarioName, setScenarioName] = useState("");
+  const [scenarioName, setScenarioName] = useState(DEFAULT_CASE.label);
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function CalculatorApp() {
     );
 
     if (winners.length === 0) {
-      return "No lender can offer a loan on this scenario.";
+      return noLoanMessage(result);
     }
 
     return `${winners.map((lender) => lender.lenderName).join(" and ")} ${
@@ -60,6 +62,7 @@ export function CalculatorApp() {
 
   useEffect(() => {
     void refreshScenarios();
+    void loadCase(DEFAULT_CASE.id);
   }, []);
 
   async function refreshScenarios() {
@@ -71,10 +74,17 @@ export function CalculatorApp() {
   }
 
   function updateField(field: keyof FormState, value: string) {
-    setValues((current) => ({ ...current, [field]: value }));
+    const nextValues = { ...values, [field]: value };
+    setValues(nextValues);
     setErrors((current) => ({ ...current, [field]: undefined }));
     setFormError(null);
     setActiveCase(null);
+
+    if (!validateForm(nextValues).input) {
+      setResult(null);
+      setChatMessages([]);
+      setChatError(null);
+    }
   }
 
   async function runCalculation(nextValues = values) {
@@ -129,6 +139,9 @@ export function CalculatorApp() {
 
     if (!validation.input) {
       setFormError("Calculate a valid scenario before saving.");
+      setResult(null);
+      setChatMessages([]);
+      setChatError(null);
       return;
     }
 
@@ -312,7 +325,11 @@ export function CalculatorApp() {
             />
           </div>
           <div className="space-y-5">
-            <ResultsPanel result={result} scenarioName={scenarioName} />
+            <ResultsPanel
+              result={result}
+              scenarioName={scenarioName}
+              blocked={!result && !validateForm(values).input}
+            />
             <ChatPanel
               disabled={!result}
               messages={chatMessages}
@@ -325,4 +342,20 @@ export function CalculatorApp() {
       </main>
     </div>
   );
+}
+
+function noLoanMessage(result: CalculationResult): string {
+  if (result.lenders.every((lender) => lender.monthlySurplus <= 0)) {
+    return "No lender can offer a loan because monthly surplus is zero or negative.";
+  }
+
+  if (
+    result.lenders.every(
+      (lender) => lender.monthlySurplus > 0 && lender.dtiLimit < 1000,
+    )
+  ) {
+    return "No lender can offer a loan because existing debts already use the debt-to-income cap.";
+  }
+
+  return "No lender can offer a loan on this scenario.";
 }

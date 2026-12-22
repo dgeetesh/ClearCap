@@ -3,8 +3,12 @@ import { formatAud, formatAudCents, formatPercent } from "@/lib/format";
 import type { CalculationResult, LenderCalculation } from "@/lib/types";
 
 function limitLabel(lender: LenderCalculation): string {
-  if (lender.surplusIsZeroOrNegative) {
+  if (lender.monthlySurplus < 0) {
     return "Servicing (negative surplus)";
+  }
+
+  if (lender.monthlySurplus === 0) {
+    return "Servicing (zero surplus)";
   }
 
   return lender.limitApplied === "dti" ? "DTI" : "Servicing";
@@ -16,7 +20,7 @@ function winnerLabel(result: CalculationResult): string {
     .map((lender) => lender.lenderName);
 
   if (winners.length === 0) {
-    return "No lender can offer a loan";
+    return "No borrowing capacity across lenders";
   }
 
   if (winners.length === 1) {

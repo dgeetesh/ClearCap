@@ -205,6 +205,39 @@ describe('Calculations API (e2e)', () => {
       'cannot be negative',
     );
   });
+
+  it('rejects an amount above the maximum', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/calculations')
+      .send({ ...validCase1, grossAnnualIncome: 50_000_001 })
+      .expect(400);
+
+    expect(readMessages(response.body.message).toLowerCase()).toContain(
+      'cannot exceed',
+    );
+  });
+
+  it('rejects net monthly income higher than gross annual income', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/calculations')
+      .send({ ...validCase1, netMonthlyIncome: 20000, grossAnnualIncome: 130000 })
+      .expect(400);
+
+    expect(readMessages(response.body.message).toLowerCase()).toContain(
+      'cannot be higher than gross annual income',
+    );
+  });
+
+  it('rejects more than 20 dependants', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/calculations')
+      .send({ ...validCase1, dependants: 21 })
+      .expect(400);
+
+    expect(readMessages(response.body.message).toLowerCase()).toContain(
+      'cannot exceed 20',
+    );
+  });
 });
 
 function readMessages(message: unknown): string {

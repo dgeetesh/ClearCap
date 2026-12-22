@@ -49,7 +49,7 @@ Reviewers can check the brief on the current local app, and on the live site aft
 2. Click **Case 1**. Expect Lender A `$579,000` / `$3,504.97`, Lender B `$554,000` / `$3,282.43`, Lender C `$607,000` / `$3,753.21`. Lender C is highlighted.
 3. Click **Case 2**. Expect Lender A `$935,000` (DTI), Lender B `$926,000` (Servicing), Lender C `$935,000` (DTI). Lender A and Lender C are both highlighted.
 4. Click **Case 3**. Expect Lender A `$0`, Lender B `$0`, Lender C `$6,000` / `$37.10`. Case 3 labels A and B as servicing with negative surplus.
-5. Enter `-100` as net monthly income and calculate. Expect `Net monthly income cannot be negative.`
+5. Enter `-100` as net monthly income and calculate. Expect `Net monthly income cannot be negative.` Previous results should clear.
 6. Save a named scenario, reopen it, change the name or a field, and update it. Delete is available from the list.
 7. Ask `Why can this client borrow more from Lender C?`. The answer should show the calculator amounts, for example `Lender C: $607,000`.
 8. Click **Export PDF** on a calculated scenario. The downloaded file should list the client inputs and all three lender results.
@@ -233,7 +233,7 @@ This runs:
 - provider-factory checks for Gemini, OpenAI, and Claude
 - AI logging checks for prompt version, tools called, response time, and estimated token cost, without writing API keys
 - API checks that `/health` returns ok and `/calculations` returns the same 9 reference rows
-- API checks for invalid input: negative income, negative card limits, fractional dependants, unknown applicant type, missing income, loan term `0`, and loan term `41`
+- API checks for invalid input: negative income, negative card limits, fractional dependants, unknown applicant type, missing income, loan term `0`, loan term `41`, amounts above `$50,000,000`, more than 20 dependants, and net monthly income higher than gross annual income
 - scenario save, list, reopen, edit, delete, and a missing scenario name
 - chat failure when the AI key is missing, while `/calculations` still works
 
@@ -285,12 +285,13 @@ Cursor was used as a development assistant.
 ## 10. Assumptions
 
 - Loan term defaults to 30 years and must be a whole number from 1 to 40. The brief does not give a maximum term.
+- Money amounts must be between `$0` and `$50,000,000`. Dependants must be a whole number from 0 to 20. Net monthly income × 12 cannot exceed gross annual income.
 - If servicing and DTI limits are equal, the result is labelled Servicing.
 - If monthly surplus is zero or negative, maximum borrowing is `$0` and repayment is `$0.00`.
 - If existing balances exceed `gross annual income × max DTI`, the DTI limit is treated as `$0`.
 - The brief asks for an LLM such as Claude or OpenAI, with tool calling. This app supports Claude, OpenAI, and Gemini. Gemini is included because it offers a free API key.
 - Chat answers must show the calculator numbers behind the explanation.
-- Case 3 Lender A and Lender B use the brief's "Servicing (negative surplus)" label in the UI.
+- Case 3 Lender A and Lender B use the brief's "Servicing (negative surplus)" label in the UI. A `$0` surplus is labelled as zero surplus, not negative.
 - Token cost in the AI logs is an estimate from published per-million prices for the default models.
 - This is an assignment demo. There is no broker login, and saved scenarios are shared in one workspace.
 

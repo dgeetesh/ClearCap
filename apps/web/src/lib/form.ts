@@ -1,6 +1,9 @@
 import { parseFormNumber } from "./format";
 import type { CalculationInput, FormState } from "./types";
 
+export const MAX_MONEY_AMOUNT = 50_000_000;
+export const MAX_DEPENDANTS = 20;
+
 const MONEY_FIELDS: { key: keyof FormState; label: string }[] = [
   { key: "netMonthlyIncome", label: "Net monthly income" },
   { key: "grossAnnualIncome", label: "Gross annual income" },
@@ -41,6 +44,8 @@ export function validateForm(values: FormState): {
     errors.dependants = "Number of dependants must be a whole number.";
   } else if (dependants < 0) {
     errors.dependants = "Number of dependants cannot be negative.";
+  } else if (dependants > MAX_DEPENDANTS) {
+    errors.dependants = `Number of dependants cannot exceed ${MAX_DEPENDANTS}.`;
   }
 
   const loanTermYears = parseFormNumber(values.loanTermYears);
@@ -64,9 +69,21 @@ export function validateForm(values: FormState): {
       errors[field.key] = `${field.label} must be a number.`;
     } else if (parsed < 0) {
       errors[field.key] = `${field.label} cannot be negative.`;
+    } else if (parsed > MAX_MONEY_AMOUNT) {
+      errors[field.key] =
+        `${field.label} cannot exceed $${MAX_MONEY_AMOUNT.toLocaleString("en-AU")}.`;
     } else {
       money[field.key as keyof CalculationInput] = parsed as never;
     }
+  }
+
+  if (
+    money.netMonthlyIncome !== undefined &&
+    money.grossAnnualIncome !== undefined &&
+    money.netMonthlyIncome * 12 > money.grossAnnualIncome
+  ) {
+    errors.netMonthlyIncome =
+      "Net monthly income cannot be higher than gross annual income.";
   }
 
   if (Object.keys(errors).length > 0) {

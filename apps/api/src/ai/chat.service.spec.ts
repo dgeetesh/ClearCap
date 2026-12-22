@@ -97,7 +97,7 @@ describe('ChatService AI logging', () => {
       responseTimeMs: number;
       tokenCostUsd: number;
     };
-    expect(first.promptVersion).toBe('clearcap-broker-v1');
+    expect(first.promptVersion).toBe('clearcap-broker-v2');
     expect(first.toolsCalled).toEqual(['calculate_borrowing_power']);
     expect(first.responseTimeMs).toBeGreaterThanOrEqual(0);
     expect(first.tokenCostUsd).toBe(0.00027);

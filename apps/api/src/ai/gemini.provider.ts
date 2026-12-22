@@ -69,29 +69,23 @@ export class GeminiProvider implements AiProvider {
     }
 
     const model = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'x-goog-api-key': apiKey,
-          'Content-Type': 'application/json',
+    const response = await generateGeminiContent(apiKey, model, {
+      systemInstruction: { parts: [{ text: input.system }] },
+      contents,
+      tools: [
+        {
+          functionDeclarations: input.tools.map((tool) => ({
+            name: tool.name,
+            description: tool.description,
+            parametersJsonSchema: tool.parameters,
+          })),
         },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: input.system }] },
-          contents,
-          tools: [
-            {
-              functionDeclarations: input.tools.map((tool) => ({
-                name: tool.name,
-                description: tool.description,
-                parametersJsonSchema: tool.parameters,
-              })),
-            },
-          ],
-        }),
+      ],
+      generationConfig: {
+        maxOutputTokens: 512,
+        thinkingConfig: { thinkingLevel: 'MINIMAL' },
       },
-    );
+    });
 
     if (!response.ok) {
       throw new Error(`Gemini request failed with status ${response.status}`);
@@ -195,4 +189,29 @@ function asResponseObject(result: unknown): Record<string, unknown> {
   }
 
   return { result };
+}
+
+async function generateGeminiContent(
+  apiKey: string,
+  model: string,
+  body: Record<string, unknown>,
+): Promise<Response> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const request = () =>
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+  const first = await request();
+  if (first.ok || (first.status !== 429 && first.status !== 503)) {
+    return first;
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  return request();
 }
