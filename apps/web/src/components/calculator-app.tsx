@@ -5,6 +5,7 @@ import { ChatPanel } from "@/components/chat-panel";
 import { ClientForm } from "@/components/client-form";
 import { ResultsPanel } from "@/components/results-panel";
 import { ScenarioPanel } from "@/components/scenario-panel";
+import { ServerStatus } from "@/components/server-status";
 import {
   ApiError,
   askAboutScenario,
@@ -203,20 +204,19 @@ export function CalculatorApp() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-white/10 bg-navy text-white">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal text-lg font-semibold">
-              C
+        <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal text-lg font-semibold">
+                C
+              </div>
+              <div>
+                <p className="text-lg font-semibold tracking-tight">ClearCap</p>
+                <p className="text-sm text-white/65">Borrowing power calculator</p>
+              </div>
             </div>
-            <div>
-              <p className="text-lg font-semibold tracking-tight">ClearCap</p>
-              <p className="text-sm text-white/65">Borrowing power calculator</p>
-            </div>
+            <ServerStatus />
           </div>
-          <p className="max-w-xl text-sm leading-6 text-white/70">
-            A broker workspace inspired by multi-lender servicing tools: one client
-            input, three lender rulebooks, and a clear explanation of the result.
-          </p>
         </div>
       </header>
 
@@ -279,7 +279,7 @@ export function CalculatorApp() {
             />
           </div>
           <div className="space-y-5">
-            <ResultsPanel result={result} />
+            <ResultsPanel result={result} scenarioName={scenarioName} />
             <ChatPanel
               disabled={!result}
               messages={chatMessages}

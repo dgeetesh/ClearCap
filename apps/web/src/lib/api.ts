@@ -31,7 +31,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     });
   } catch {
     throw new ApiError(
-      "Could not reach the calculator service. Check that the NestJS API is running.",
+      "Could not reach the calculator service. Check that the API is running.",
     );
   }
 

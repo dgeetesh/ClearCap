@@ -31,6 +31,21 @@ export class AiProviderFactory {
     return this.providers()[name];
   }
 
+  getProviderName(): AiProviderName {
+    return this.resolveName();
+  }
+
+  getModelName(): string {
+    const name = this.resolveName();
+    if (name === 'openai') {
+      return process.env.OPENAI_MODEL ?? 'gpt-4o-mini';
+    }
+    if (name === 'anthropic') {
+      return process.env.ANTHROPIC_MODEL ?? 'claude-3-5-haiku-latest';
+    }
+    return process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
+  }
+
   isConfigured(): boolean {
     try {
       return this.hasKey(this.resolveName());

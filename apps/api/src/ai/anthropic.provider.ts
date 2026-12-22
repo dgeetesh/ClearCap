@@ -80,7 +80,10 @@ export class AnthropicProvider implements AiProvider {
       throw new Error(`Anthropic request failed with status ${response.status}`);
     }
 
-    const payload = (await response.json()) as { content?: AnthropicBlock[] };
+    const payload = (await response.json()) as {
+      content?: AnthropicBlock[];
+      usage?: { input_tokens?: number; output_tokens?: number };
+    };
     const blocks = payload.content ?? [];
 
     return {
@@ -107,6 +110,21 @@ export class AnthropicProvider implements AiProvider {
           name: block.name,
           arguments: block.input ?? {},
         })),
+      usage: toUsage(payload.usage?.input_tokens, payload.usage?.output_tokens),
     };
   }
+}
+
+function toUsage(inputTokens?: number, outputTokens?: number) {
+  if (inputTokens == null && outputTokens == null) {
+    return undefined;
+  }
+
+  const input = inputTokens ?? 0;
+  const output = outputTokens ?? 0;
+  return {
+    inputTokens: input,
+    outputTokens: output,
+    totalTokens: input + output,
+  };
 }

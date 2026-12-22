@@ -1,14 +1,16 @@
 import {
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { CalculationsService } from '../calculations/calculations.service.js';
 import { calculationInputSchema } from '../calculations/calculations.schema.js';
+import { buildAiCallLog } from './ai-call-log.js';
 import { AiProviderFactory } from './ai.provider.factory.js';
 import type { ChatRequest } from './chat.schema.js';
-import type { ToolDefinition } from './ai.types.js';
+import type { AiProvider, ModelTurn, ToolDefinition } from './ai.types.js';
 
-const SYSTEM_PROMPT = `You are ClearCap's broker assistant.
+export const SYSTEM_PROMPT = `You are ClearCap's broker assistant.
 Answer only questions about the current borrowing-power scenario.
 You must not do arithmetic yourself. Every number in your answer must come from the calculate_borrowing_power tool.
 If the user asks for personal financial advice, such as whether a client should buy a property, politely decline and explain that you can only compare lender results and run what-if calculations.
@@ -40,6 +42,8 @@ const CALCULATE_TOOL: ToolDefinition = {
 
 @Injectable()
 export class ChatService {
+  private readonly logger = new Logger(ChatService.name);
+
   constructor(
     private readonly calculationsService: CalculationsService,
     private readonly providerFactory: AiProviderFactory,
@@ -63,14 +67,11 @@ export class ChatService {
     ];
 
     try {
-      const first = await withTimeout(
-        provider.complete({
-          system: SYSTEM_PROMPT,
-          messages,
-          tools: [CALCULATE_TOOL],
-        }),
-        20000,
-      );
+      const first = await this.completeAndLog(provider, {
+        system: SYSTEM_PROMPT,
+        messages,
+        tools: [CALCULATE_TOOL],
+      });
 
       if (first.toolCalls.length === 0) {
         return {
@@ -105,16 +106,13 @@ export class ChatService {
         });
       }
 
-      const second = await withTimeout(
-        provider.complete({
-          system: SYSTEM_PROMPT,
-          messages,
-          tools: [CALCULATE_TOOL],
-          toolResults,
-          continuation: first.continuation,
-        }),
-        20000,
-      );
+      const second = await this.completeAndLog(provider, {
+        system: SYSTEM_PROMPT,
+        messages,
+        tools: [CALCULATE_TOOL],
+        toolResults,
+        continuation: first.continuation,
+      });
 
       return {
         answer: second.text || formatFallback(toolResults),
@@ -133,6 +131,51 @@ export class ChatService {
         'The AI assistant is unavailable right now. The calculator still works.',
       );
     }
+  }
+
+  private async completeAndLog(
+    provider: AiProvider,
+    input: Parameters<AiProvider['complete']>[0],
+  ): Promise<ModelTurn> {
+    const started = Date.now();
+
+    try {
+      const turn = await withTimeout(provider.complete(input), 20000);
+      this.writeAiCallLog({
+        toolsCalled: turn.toolCalls.map((call) => call.name),
+        responseTimeMs: Date.now() - started,
+        usage: turn.usage,
+        ok: true,
+      });
+      return turn;
+    } catch (error) {
+      this.writeAiCallLog({
+        toolsCalled: [],
+        responseTimeMs: Date.now() - started,
+        ok: false,
+      });
+      throw error;
+    }
+  }
+
+  private writeAiCallLog(input: {
+    toolsCalled: string[];
+    responseTimeMs: number;
+    usage?: ModelTurn['usage'];
+    ok: boolean;
+  }) {
+    this.logger.log(
+      JSON.stringify(
+        buildAiCallLog({
+          provider: this.providerFactory.getProviderName(),
+          model: this.providerFactory.getModelName(),
+          toolsCalled: input.toolsCalled,
+          responseTimeMs: input.responseTimeMs,
+          usage: input.usage,
+          ok: input.ok,
+        }),
+      ),
+    );
   }
 }
 

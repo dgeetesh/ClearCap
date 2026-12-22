@@ -1,5 +1,6 @@
 "use client";
 
+import { exportComparisonPdf } from "@/lib/export-pdf";
 import { formatAud, formatAudCents, formatPercent } from "@/lib/format";
 import type { CalculationResult, LenderCalculation } from "@/lib/types";
 
@@ -59,7 +60,13 @@ function BreakdownRow({
   );
 }
 
-export function ResultsPanel({ result }: { result: CalculationResult | null }) {
+export function ResultsPanel({
+  result,
+  scenarioName,
+}: {
+  result: CalculationResult | null;
+  scenarioName?: string;
+}) {
   if (!result) {
     return (
       <section className="flex min-h-[420px] flex-col justify-between rounded-[28px] border border-dashed border-line bg-white/70 p-6">
@@ -100,9 +107,18 @@ export function ResultsPanel({ result }: { result: CalculationResult | null }) {
             {formatAud(highestAmount(result))}
           </p>
         </div>
-        <p className="inline-flex w-fit items-center rounded-full border border-teal/20 bg-teal-soft px-3 py-1.5 text-sm font-medium text-teal">
-          {winnerLabel(result)}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="inline-flex w-fit items-center rounded-full border border-teal/20 bg-teal-soft px-3 py-1.5 text-sm font-medium text-teal">
+            {winnerLabel(result)}
+          </p>
+          <button
+            type="button"
+            onClick={() => exportComparisonPdf(result, scenarioName)}
+            className="inline-flex h-9 items-center justify-center rounded-full border border-navy/15 bg-white px-3 text-sm font-medium text-navy transition hover:border-navy/40"
+          >
+            Export PDF
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">

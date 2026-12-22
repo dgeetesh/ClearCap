@@ -86,6 +86,11 @@ export class OpenAiProvider implements AiProvider {
       choices?: {
         message?: { content?: string | null; tool_calls?: OpenAiToolCall[] };
       }[];
+      usage?: {
+        prompt_tokens?: number;
+        completion_tokens?: number;
+        total_tokens?: number;
+      };
     };
     const message = payload.choices?.[0]?.message;
 
@@ -96,6 +101,11 @@ export class OpenAiProvider implements AiProvider {
         name: call.function.name,
         arguments: parseArgs(call.function.arguments),
       })),
+      usage: toUsage(
+        payload.usage?.prompt_tokens,
+        payload.usage?.completion_tokens,
+        payload.usage?.total_tokens,
+      ),
     };
   }
 }
@@ -106,4 +116,22 @@ function parseArgs(raw: string): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+function toUsage(
+  inputTokens?: number,
+  outputTokens?: number,
+  totalTokens?: number,
+) {
+  if (inputTokens == null && outputTokens == null && totalTokens == null) {
+    return undefined;
+  }
+
+  const input = inputTokens ?? 0;
+  const output = outputTokens ?? 0;
+  return {
+    inputTokens: input,
+    outputTokens: output,
+    totalTokens: totalTokens ?? input + output,
+  };
 }

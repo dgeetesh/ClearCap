@@ -99,6 +99,11 @@ export class GeminiProvider implements AiProvider {
 
     const payload = (await response.json()) as {
       candidates?: { content?: { parts?: GeminiPart[] } }[];
+      usageMetadata?: {
+        promptTokenCount?: number;
+        candidatesTokenCount?: number;
+        totalTokenCount?: number;
+      };
     };
     const parts = payload.candidates?.[0]?.content?.parts ?? [];
     const modelParts = parts.map((part, index) => withCallId(part, index));
@@ -112,8 +117,31 @@ export class GeminiProvider implements AiProvider {
         .trim(),
       toolCalls,
       continuation: { modelParts } satisfies GeminiContinuation,
+      usage: toUsage(
+        payload.usageMetadata?.promptTokenCount,
+        payload.usageMetadata?.candidatesTokenCount,
+        payload.usageMetadata?.totalTokenCount,
+      ),
     };
   }
+}
+
+function toUsage(
+  inputTokens?: number,
+  outputTokens?: number,
+  totalTokens?: number,
+) {
+  if (inputTokens == null && outputTokens == null && totalTokens == null) {
+    return undefined;
+  }
+
+  const input = inputTokens ?? 0;
+  const output = outputTokens ?? 0;
+  return {
+    inputTokens: input,
+    outputTokens: output,
+    totalTokens: totalTokens ?? input + output,
+  };
 }
 
 export function geminiApiKey(): string | undefined {

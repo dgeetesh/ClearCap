@@ -11,10 +11,17 @@ export type ToolCall = {
   arguments: Record<string, unknown>;
 };
 
+export type TokenUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+};
+
 export type ModelTurn = {
   text: string;
   toolCalls: ToolCall[];
   continuation?: unknown;
+  usage?: TokenUsage;
 };
 
 export type ToolDefinition = {
