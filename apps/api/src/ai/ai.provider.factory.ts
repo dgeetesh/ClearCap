@@ -33,6 +33,16 @@ export class AiProviderFactory {
   }
 
   isConfigured(): boolean {
+    const requested = (process.env.AI_PROVIDER ?? '').toLowerCase();
+
+    if (requested === 'anthropic' || requested === 'claude') {
+      return Boolean(process.env.ANTHROPIC_API_KEY);
+    }
+
+    if (requested === 'openai') {
+      return Boolean(process.env.OPENAI_API_KEY);
+    }
+
     return Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY);
   }
 }

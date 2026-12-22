@@ -53,7 +53,7 @@ This runs:
 ## Design decisions and trade-offs
 
 - All borrowing-power maths lives in NestJS. The Next.js app only collects inputs and displays API results. The AI tool calls that same calculator, so there is one source of truth.
-- Lender rules are stored in PostgreSQL and seeded from `apps/api/src/lenders/lenders.data.ts`. Runtime calculations read the database through `LendersService`. Adding a lender is an insert, not a code change.
+- Lender rules are stored in PostgreSQL and seeded from `apps/api/prisma/seed.mjs`. Runtime calculations read the database through `LendersService`. Adding a lender is an insert, not a code change.
 - Saved scenarios store the original inputs and the last calculated results. Reopening a scenario recalculates from the stored inputs so the numbers stay current if lender rules change.
 - Validation happens twice: in the form for immediate feedback, and again in the API so bad requests cannot skip the UI.
 - The AI assistant is provider-agnostic. Set `AI_PROVIDER=openai` or `AI_PROVIDER=anthropic`. If the key is missing, or the model times out, chat returns a clear error and the calculator keeps working.
@@ -77,8 +77,8 @@ You should still be able to explain every line in the interview. If a section is
 
 ## Known gaps and next steps
 
-- Live deployment still needs a hosted Postgres URL, an OpenAI or Anthropic key, and Vercel/Render accounts. After those are set, add the live URL here.
-- GitHub Actions already tests, builds, and can trigger Render/Vercel deploy hooks once `RENDER_DEPLOY_HOOK` and `VERCEL_DEPLOY_HOOK` are added as repository secrets.
+- Live URLs: frontend `https://clear-cap.vercel.app`, API `https://clearcap-0vt5.onrender.com`.
+- Chat still needs a valid OpenAI key on the API host. The current local `OPENAI_API_KEY` is not accepted by OpenAI.
 - A 5-minute demo video is still to record.
 
 ## Reference checks
